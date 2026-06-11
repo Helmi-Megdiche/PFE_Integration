@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">AppBlocker Java</string>
+
+    <string name="main_subtitle">Choose apps to block, save them, then enable the accessibility service.</string>
+    <string name="accessibility_service_name">AppBlocker Service</string>
+    <string name="accessibility_service_description">Monitors selected apps and shows the block screen when a blocked app is opened.</string>
+    <string name="accessibility_status_label">Accessibility service</string>
+    <string name="service_enabled">Enabled</string>
+    <string name="service_disabled">Disabled</string>
+    <string name="open_accessibility_settings">Enable service</string>
+    <string name="save_blocked_apps">Save blocked apps</string>
+    <string name="refresh">Refresh</string>
+    <string name="block">Block</string>
+    <string name="enable_accessibility_hint">Enable AppBlocker Service from Accessibility settings.</string>
+    <string name="block_list_saved">Blocked apps saved: %1$d</string>
+    <string name="blocked_apps_count">Blocked apps saved: %1$d</string>
+    <string name="blocked_apps_count_zero">Blocked apps saved: 0</string>
+    <string name="selected_apps_count">Selected now: %1$d</string>
+    <string name="selected_apps_count_zero">Selected now: 0</string>
+    <string name="installed_apps_count">Installed apps found: %1$d</string>
+    <string name="installed_apps_count_zero">Installed apps found: 0</string>
+    <string name="blocked_screen_title">%1$s is blocked</string>
+    <string name="blocked_screen_subtitle">To use this app again, open AppBlocker and remove it from the blocked list.</string>
+    <string name="open_blocker_app">Open AppBlocker</string>
+    <string name="go_home">Go Home</string>
+    <string name="this_app">This app</string>
+    <string name="api_server_channel_name">API server</string>
+    <string name="api_server_channel_description">Runs the local HTTP API so you can control blocked apps from Postman or a backend.</string>
+    <string name="api_server_notification_title">AppBlocker API server</string>
+    <string name="api_server_starting">Starting local API server…</string>
+    <string name="api_server_running_on">API running on http://%1$s:%2$d</string>
+
+    <string name="grant_usage_access">Grant Usage Access</string>
+    <string name="usage_permission_needed">Usage Access permission is required to read app usage.</string>
+    <string name="api_status_label">API Status</string>
+    <string name="notification_title">TimeGuardian Background API</string>
+    <string name="notification_channel_name">TimeGuardian Background Service</string>
+    <string name="notification_channel_desc">Keeps the local API running after the app is closed</string>
+    <string name="notification_starting">Background API is starting…</string>
+    <string name="notification_running">API running on %1$s</string>
+    <string name="notification_error">API error: %1$s</string>
+    <string name="api_status_starting_background">Background API is starting…</string>
+    <string name="api_status_running_background">Background API is running: %1$s</string>
+    <string name="api_permission_hint">Grant permission first, then the API will work in background.</string>
+    <string name="api_endpoints_background">Endpoints:\n%1$s/api/health\n%1$s/api/server-info\n%1$s/api/apps-usage</string>
+    <string name="api_status_permission_needed">Usage Access permission is still not granted.</string>
+    <string name="total_apps_format">Total apps: %1$d</string>
+    <string name="no_usage_found">No usage found yet for today</string>
+    <string name="grant_usage_first">Grant Usage Access first</string>
+    <string name="app_icon_desc">App icon</string>
+</resources>

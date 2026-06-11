@@ -1,0 +1,133 @@
+{
+  "language": "Langue",
+  "LandingPage": {
+    "buttonOne": "Commencer"
+  },
+  "screens": {
+    "signin": {
+      "title": "Connexion",
+      "emailZone": "E-mail",
+      "motpasseZone": "Mot de passe",
+      "ButtonConnexion": "Se connecter",
+      "ButtonConnexionTwo": "Connexion ...",
+      "forgetPassword": "Mot de passe oublié ?",
+      "ButtonNewAccount": "Créer un compte",
+      "checkMesssage": "Veuillez remplir tous les champs",
+      "Erreur": "Erreur",
+      "messageErreurTwo": "Une erreur s'est produite lors de la connexion"
+    },
+    "singup": {
+      "title": "Créer un compte",
+      "nom": "Nom",
+      "prenom": "Prénom",
+      "email": "E-mail",
+      "motpasse": "Mot de passe",
+      "buttonSignup": "S'inscrire",
+      "Erreur": "Erreur",
+      "imageError": "Impossible de choisir l’image",
+      "noImageSelected": "Aucune image sélectionnée",
+      "createAccountError": "Impossible de créer le compte"
+    },
+    "Home": {
+  "title": "Accueil",
+  "game": {
+    "title": "Mini jeu XO ❌⭕",
+    "statusDraw": "Match nul 😄",
+    "statusWin": "Bravo ! Tu as gagné 🏆",
+    "statusLose": "L'application a gagné 😅",
+    "statusTurn": "À toi (X)",
+    "players": "Toi : X  •  App : O",
+    "reset": "Réinitialiser"
+  },
+  "actions": {
+    "homework": {
+      "title": "Fais tes devoirs",
+      "desc": "Termine tes tâches et gagne des points"
+    },
+    "gift": {
+      "title": "Recevez votre cadeau",
+      "desc": "Utilise tes pièces pour choisir un cadeau"
+    },
+    "chat": {
+      "title": "Discuter avec les parents",
+      "desc": "Envoie un message et demande de l’aide"
+    }
+  }
+},
+"TodoList": {
+  "title": "Liste des tâches",
+  "Erreur": "Erreur",
+  "loadTasksError": "Impossible de récupérer les tâches",
+  "updateTaskError": "Impossible de mettre à jour la tâche",
+  "scoreLabel": "Score total",
+  "tasksCount": "tâches",
+  "giftButtonText": "Recevoir un cadeau",
+  "scoreText": "Score : ",
+  "statusDone": "Terminée",
+  "statusTodo": "En cours",
+  "loading": "...",
+  "cancel": "Annuler",
+  "complete": "Terminer"
+},
+"Gift": {
+  "title": "Recevoir un cadeau",
+  "Erreur": "Erreur",
+  "loadGiftsError": "Impossible de récupérer les cadeaux",
+  "giftNotFound": "Cadeau introuvable",
+  "insufficientScoreTitle": "Score insuffisant",
+  "insufficientScoreMessage": "Vous n'avez pas assez de score pour ce cadeau",
+  "validateGiftError": "Impossible de valider le cadeau",
+  "scoreLabel": "Score",
+  "coin": "coin",
+  "validatedGifts": "cadeaux validés",
+  "messengerButton": "Messenger",
+  "giftLabel": "Cadeau",
+  "priceText": "Prix : ",
+  "checked": "Vérifié",
+  "available": "Disponible",
+  "loading": "...",
+  "checkGift": "Vérifier le cadeau"
+},
+"Parametre": {
+  "title": "Paramètres",
+  "Erreur": "Erreur",
+  "logoutTitle": "Déconnexion",
+  "logoutMessage": "Voulez-vous vraiment vous déconnecter ?",
+  "cancel": "Annuler",
+  "yes": "Oui",
+  "logoutError": "Impossible de se déconnecter",
+  "logoutButton": "Déconnexion",
+  "accessButton": "Donner accès",
+  "updateAccountButton": "Mise à jour compte",
+  "accountInfoTitle": "Informations du compte",
+  "accountIdLabel": "ID compte",
+  "uniqueFieldLabel": "Champ unique",
+  "copyButton": "Copier",
+  "scoreLabel": "Score"
+},
+"Update": {
+  "title": "Mettez à jour votre compte",
+  "Erreur": "Erreur",
+  "nom": "Nom",
+  "prenom": "Prénom",
+  "email": "E-mail",
+  "motpasse": "Mot de passe",
+  "pickImageError": "Impossible de choisir l'image",
+  "invalidImage": "Image invalide",
+  "userNotConnected": "Utilisateur non connecté",
+  "successTitle": "Succès",
+  "successMessage": "Compte mis à jour avec succès",
+  "updateError": "Impossible de mettre à jour le compte",
+  "updateButton": "Mettez à jour votre compte"
+},
+"drawerList": {
+  "Home": "Accueil",
+  "TodoList": "Liste des tâches",
+  "getGift": "Obtenir un cadeau",
+  "messenger": "Messagerie",
+  "ParmetrePage": "Paramètres",
+  "updatePage": "Mettre à jour le compte"
+}
+
+  }
+}

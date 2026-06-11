@@ -1,0 +1,133 @@
+{
+  "language": "اللغة",
+  "LandingPage": {
+    "buttonOne": "ابدأ"
+  },
+  "screens": {
+    "signin": {
+      "title": "تسجيل الدخول",
+      "emailZone": "بريد إلكتروني",
+      "motpasseZone": "كلمة المرور",
+      "ButtonConnexion": "تسجيل الدخول",
+      "ButtonConnexionTwo": "اتصال ...",
+      "forgetPassword": "نسيت كلمة السر؟",
+      "ButtonNewAccount": "إنشاء حساب",
+      "checkMesssage": "يرجى ملء جميع الحقول",
+      "Erreur": "خطأ",
+      "messageErreurTwo": "حدث خطأ أثناء الاتصال"
+    },
+    "singup": {
+      "title": "إنشاء حساب",
+      "nom": "الاسم",
+      "prenom": "اللقب",
+      "email": "البريد الإلكتروني",
+      "motpasse": "كلمة المرور",
+      "buttonSignup": "إنشاء حساب",
+      "Erreur": "خطأ",
+      "imageError": "تعذر اختيار الصورة",
+      "noImageSelected": "لم يتم اختيار أي صورة",
+      "createAccountError": "تعذر إنشاء الحساب"
+    },
+    "Home": {
+      "title": "إستقبال",
+      "game": {
+        "title": "لعبة XO الصغيرة ❌⭕",
+        "statusDraw": "تعادل 😄",
+        "statusWin": "أحسنت! لقد ربحت 🏆",
+        "statusLose": "التطبيق فاز 😅",
+        "statusTurn": "دورك (X)",
+        "players": "أنت: X  •  التطبيق: O",
+        "reset": "إعادة"
+      },
+      "actions": {
+        "homework": {
+          "title": "قم بواجباتك",
+          "desc": "أنهِ مهامك واربح نقاطًا"
+        },
+        "gift": {
+          "title": "احصل على هديتك",
+          "desc": "استعمل نقاطك لاختيار هدية"
+        },
+        "chat": {
+          "title": "تحدث مع الوالدين",
+          "desc": "أرسل رسالة واطلب المساعدة"
+        }
+      }
+    },
+    "TodoList": {
+  "title": "قائمة المهام",
+  "Erreur": "خطأ",
+  "loadTasksError": "تعذر استرجاع المهام",
+  "updateTaskError": "تعذر تحديث المهمة",
+  "scoreLabel": "المجموع الكلي",
+  "tasksCount": "مهام",
+  "giftButtonText": "استلام هدية",
+  "scoreText": "النقاط: ",
+  "statusDone": "مكتملة",
+  "statusTodo": "قيد الإنجاز",
+  "loading": "...",
+  "cancel": "إلغاء",
+  "complete": "إكمال"
+},
+"Gift": {
+  "title": "تلقي هدية",
+  "Erreur": "خطأ",
+  "loadGiftsError": "تعذر استرجاع الهدايا",
+  "giftNotFound": "الهدية غير موجودة",
+  "insufficientScoreTitle": "النقاط غير كافية",
+  "insufficientScoreMessage": "ليس لديك عدد كافٍ من النقاط لهذه الهدية",
+  "validateGiftError": "تعذر تأكيد الهدية",
+  "scoreLabel": "النقاط",
+  "coin": "coin",
+  "validatedGifts": "هدايا مؤكدة",
+  "messengerButton": "المراسلة",
+  "giftLabel": "هدية",
+  "priceText": "السعر: ",
+  "checked": "تم التأكيد",
+  "available": "متاح",
+  "loading": "...",
+  "checkGift": "تأكيد الهدية"
+},
+"Parametre": {
+  "title": "إعدادات",
+  "Erreur": "خطأ",
+  "logoutTitle": "تسجيل الخروج",
+  "logoutMessage": "هل تريد حقًا تسجيل الخروج؟",
+  "cancel": "إلغاء",
+  "yes": "نعم",
+  "logoutError": "تعذر تسجيل الخروج",
+  "logoutButton": "تسجيل الخروج",
+  "accessButton": "منح الوصول",
+  "updateAccountButton": "تحديث الحساب",
+  "accountInfoTitle": "معلومات الحساب",
+  "accountIdLabel": "معرّف الحساب",
+  "uniqueFieldLabel": "الحقل الفريد",
+  "copyButton": "نسخ",
+  "scoreLabel": "النقاط"
+},
+"Update": {
+  "title": "قم بتحديث حسابك",
+  "Erreur": "خطأ",
+  "nom": "الاسم",
+  "prenom": "اللقب",
+  "email": "البريد الإلكتروني",
+  "motpasse": "كلمة المرور",
+  "pickImageError": "تعذر اختيار الصورة",
+  "invalidImage": "صورة غير صالحة",
+  "userNotConnected": "المستخدم غير متصل",
+  "successTitle": "نجاح",
+  "successMessage": "تم تحديث الحساب بنجاح",
+  "updateError": "تعذر تحديث الحساب",
+  "updateButton": "قم بتحديث حسابك"
+},
+"drawerList": {
+  "Home": "الرئيسية",
+  "TodoList": "قائمة المهام",
+  "getGift": "الحصول على هدية",
+  "messenger": "المراسلة",
+  "ParmetrePage": "الإعدادات",
+  "updatePage": "تحديث الحساب"
+}
+
+  }
+}

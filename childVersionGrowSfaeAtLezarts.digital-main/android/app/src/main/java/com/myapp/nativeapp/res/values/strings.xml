@@ -1,0 +1,31 @@
+<resources>
+    <string name="app_name">AppBlocker Java</string>
+    <string name="main_subtitle">Choose apps to block, save them, then enable the accessibility service.</string>
+    <string name="accessibility_service_name">AppBlocker Service</string>
+    <string name="accessibility_service_description">Monitors selected apps and shows the block screen when a blocked app is opened.</string>
+    <string name="accessibility_status_label">Accessibility service</string>
+    <string name="service_enabled">Enabled</string>
+    <string name="service_disabled">Disabled</string>
+    <string name="open_accessibility_settings">Enable service</string>
+    <string name="save_blocked_apps">Save blocked apps</string>
+    <string name="refresh">Refresh</string>
+    <string name="block">Block</string>
+    <string name="enable_accessibility_hint">Enable AppBlocker Service from Accessibility settings.</string>
+    <string name="block_list_saved">Blocked apps saved: %1$d</string>
+    <string name="blocked_apps_count">Blocked apps saved: %1$d</string>
+    <string name="blocked_apps_count_zero">Blocked apps saved: 0</string>
+    <string name="selected_apps_count">Selected now: %1$d</string>
+    <string name="selected_apps_count_zero">Selected now: 0</string>
+    <string name="installed_apps_count">Installed apps found: %1$d</string>
+    <string name="installed_apps_count_zero">Installed apps found: 0</string>
+    <string name="blocked_screen_title">%1$s is blocked</string>
+    <string name="blocked_screen_subtitle">To use this app again, open AppBlocker and remove it from the blocked list.</string>
+    <string name="open_blocker_app">Open AppBlocker</string>
+    <string name="go_home">Go Home</string>
+    <string name="this_app">This app</string>
+    <string name="api_server_channel_name">API server</string>
+    <string name="api_server_channel_description">Runs the local HTTP API so you can control blocked apps from Postman or a backend.</string>
+    <string name="api_server_notification_title">AppBlocker API server</string>
+    <string name="api_server_starting">Starting local API server…</string>
+    <string name="api_server_running_on">API running on http://%1$s:%2$d</string>
+</resources>

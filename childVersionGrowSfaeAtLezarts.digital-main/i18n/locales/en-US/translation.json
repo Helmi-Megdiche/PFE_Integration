@@ -1,0 +1,134 @@
+{
+  "language": "Language",
+  "LandingPage": {
+    "buttonOne": "Get started"
+  },
+  "screens": {
+    "signin": {
+      "title": "Sign in",
+      "emailZone": "Email",
+      "motpasseZone": "Password",
+      "ButtonConnexion": "Sign in",
+      "ButtonConnexionTwo": "Connecting ...",
+      "forgetPassword": "Forgot password?",
+      "ButtonNewAccount": "Create an account",
+      "checkMesssage": "Please fill in all fields",
+      "Erreur": "Error",
+      "messageErreurTwo": "An error occurred while connecting"
+    },
+    "singup": {
+      "title": "Create an account",
+      "nom": "Last name",
+      "prenom": "First name",
+      "email": "Email",
+      "motpasse": "Password",
+      "buttonSignup": "Sign up",
+      "Erreur": "Error",
+      "imageError": "Unable to choose the image",
+      "noImageSelected": "No image selected",
+      "createAccountError": "Unable to create the account"
+    },
+    "Home": {
+  "title": "Home",
+  "game": {
+    "title": "Mini XO Game ❌⭕",
+    "statusDraw": "Draw 😄",
+    "statusWin": "Great job! You won 🏆",
+    "statusLose": "The app won 😅",
+    "statusTurn": "Your turn (X)",
+    "players": "You: X  •  App: O",
+    "reset": "Reset"
+  },
+  "actions": {
+    "homework": {
+      "title": "Do your homework",
+      "desc": "Finish your tasks and earn points"
+    },
+    "gift": {
+      "title": "Receive your gift",
+      "desc": "Use your coins to choose a gift"
+    },
+    "chat": {
+      "title": "Chat with parents",
+      "desc": "Send a message and ask for help"
+    }
+  }
+},
+"TodoList": {
+  "title": "To-Do List",
+  "Erreur": "Error",
+  "loadTasksError": "Unable to retrieve tasks",
+  "updateTaskError": "Unable to update task",
+  "scoreLabel": "Total score",
+  "tasksCount": "tasks",
+  "giftButtonText": "Receive a gift",
+  "scoreText": "Score: ",
+  "statusDone": "Completed",
+  "statusTodo": "In progress",
+  "loading": "...",
+  "cancel": "Cancel",
+  "complete": "Complete"
+},
+"Gift": {
+  "title": "Receive a gift",
+  "Erreur": "Error",
+  "loadGiftsError": "Unable to retrieve gifts",
+  "giftNotFound": "Gift not found",
+  "insufficientScoreTitle": "Insufficient score",
+  "insufficientScoreMessage": "You do not have enough score for this gift",
+  "validateGiftError": "Unable to validate the gift",
+  "scoreLabel": "Score",
+  "coin": "coin",
+  "validatedGifts": "validated gifts",
+  "messengerButton": "Messenger",
+  "giftLabel": "Gift",
+  "priceText": "Price: ",
+  "checked": "Checked",
+  "available": "Available",
+  "loading": "...",
+  "checkGift": "Check gift"
+},
+"Parametre": {
+  "title": "Settings",
+  "Erreur": "Error",
+  "logoutTitle": "Sign out",
+  "logoutMessage": "Do you really want to sign out?",
+  "cancel": "Cancel",
+  "yes": "Yes",
+  "logoutError": "Unable to sign out",
+  "logoutButton": "Sign out",
+  "accessButton": "Give access",
+  "updateAccountButton": "Update account",
+  "accountInfoTitle": "Account information",
+  "accountIdLabel": "Account ID",
+  "uniqueFieldLabel": "Unique field",
+  "copyButton": "Copy",
+  "scoreLabel": "Score"
+},
+"Update": {
+  "title": "Update your account",
+  "Erreur": "Error",
+  "nom": "Last name",
+  "prenom": "First name",
+  "email": "Email",
+  "motpasse": "Password",
+  "pickImageError": "Unable to choose the image",
+  "invalidImage": "Invalid image",
+  "userNotConnected": "User not connected",
+  "successTitle": "Success",
+  "successMessage": "Account updated successfully",
+  "updateError": "Unable to update account",
+  "updateButton": "Update your account"
+},
+"drawerList": {
+  "Home": "Home",
+  "TodoList": "Task list",
+  "getGift": "Get a gift",
+  "messenger": "Messenger",
+  "ParmetrePage": "Settings",
+  "updatePage": "Update account"
+}
+
+
+  }
+}

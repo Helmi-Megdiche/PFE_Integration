@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout 
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="20dp"
+    android:background="#FFF8E1">  <!-- Light cream background -->
+
+    <Button
+        android:id="@+id/startButton"
+        android:layout_width="match_parent"
+        android:layout_height="60dp"
+        android:text="Suivre le temps d'utilisation"
+        android:textSize="18sp"
+        android:textColor="#FFFFFF"
+        android:background="@drawable/rounded_button"
+        android:layout_marginBottom="24dp"
+        android:fontFamily="sans-serif-medium" />
+
+    <ListView
+        android:id="@+id/usageListView"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:divider="#FFCC80"
+        android:dividerHeight="1dp"
+        android:paddingTop="8dp"
+        android:background="#FFF3E0"/>
+
+    <!-- This part looks like app info: icon + texts -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:paddingTop="16dp"
+        android:gravity="center_vertical">
+
+        <ImageView
+            android:id="@+id/appIcon"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
+            android:layout_marginEnd="16dp"
+            android:contentDescription="App icon"
+            android:background="#FFCC80"
+            android:padding="8dp"
+            android:scaleType="centerInside"
+            android:src="@mipmap/ic_launcher" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <TextView
+                android:id="@+id/appName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Nom de l'application"
+                android:textStyle="bold"
+                android:textSize="18sp"
+                android:textColor="#BF360C" />
+
+            <TextView
+                android:id="@+id/appTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Temps utilisé"
+                android:textSize="14sp"
+                android:textColor="#6D4C41" />
+        </LinearLayout>
+
+    </LinearLayout>
+
+</LinearLayout>

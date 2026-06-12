@@ -56,10 +56,19 @@ android {
     buildFeatures {
         viewBinding true
     }
+
+    // SafeGuard AI: keep Tesseract .traineddata and TFLite models uncompressed
+    // so native code can mmap them directly from the APK assets.
+    aaptOptions {
+        noCompress 'traineddata', 'tflite'
+    }
 }
 
 dependencies {
     implementation("com.facebook.react:react-android")
+
+    // SafeGuard AI: NSFW on-device classifier (ported from PFE MobileApp)
+    implementation("org.tensorflow:tensorflow-lite:2.14.0")
 
     // old Java app dependency
     implementation("org.nanohttpd:nanohttpd:2.3.1")

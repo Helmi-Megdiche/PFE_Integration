@@ -217,7 +217,13 @@ export default function Getgift({ navigation }: Props) {
               contentContainerStyle={styles.listContent}
               showsVerticalScrollIndicator={false}
             >
-              {gifts.map(gift => {
+              {gifts.length === 0 ? (
+                <View style={styles.emptyState}>
+                  <Text style={styles.emptyTitle}>{t("screens.Gift.noGiftsYet")}</Text>
+                  <Text style={styles.emptyMessage}>{t("screens.Gift.noGiftsHint")}</Text>
+                </View>
+              ) : (
+                gifts.map(gift => {
                 const canCheckGift = coins >= gift.price && !gift.received;
                 const isLoading = loadingGiftId === gift.id;
 
@@ -276,7 +282,8 @@ export default function Getgift({ navigation }: Props) {
                     </TouchableOpacity>
                   </View>
                 );
-              })}
+              })
+              )}
             </ScrollView>
           </View>
         </View>
@@ -436,6 +443,29 @@ const styles = StyleSheet.create({
 
   listContent: {
     paddingBottom: 18,
+  },
+
+  emptyState: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 32,
+    paddingHorizontal: 16,
+  },
+
+  emptyTitle: {
+    color: '#EF7E56',
+    fontWeight: '900',
+    fontSize: 16,
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+
+  emptyMessage: {
+    color: '#666',
+    fontWeight: '600',
+    fontSize: 14,
+    textAlign: 'center',
+    lineHeight: 20,
   },
 
   row: {

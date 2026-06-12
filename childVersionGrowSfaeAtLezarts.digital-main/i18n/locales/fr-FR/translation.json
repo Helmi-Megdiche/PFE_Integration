@@ -86,7 +86,9 @@
   "checked": "Vérifié",
   "available": "Disponible",
   "loading": "...",
-  "checkGift": "Vérifier le cadeau"
+  "checkGift": "Vérifier le cadeau",
+  "noGiftsYet": "Aucun cadeau pour le moment",
+  "noGiftsHint": "Votre parent n'a pas encore ajouté de cadeau. Revenez plus tard !"
 },
 "Parametre": {
   "title": "Paramètres",

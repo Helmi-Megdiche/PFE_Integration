@@ -6,6 +6,10 @@ import com.facebook.react.ReactApplication
 import com.facebook.react.ReactHost
 import com.facebook.react.ReactNativeApplicationEntryPoint.loadReactNative
 import com.facebook.react.defaults.DefaultReactHost.getDefaultReactHost
+import com.myapp.screencapture.ScreenCapturePackage
+import com.myapp.foreground.ForegroundAppPackage
+import com.myapp.overlay.OverlayPackage
+import com.myapp.nsfw.NsfwTflitePackage
 
 class MainApplication : Application(), ReactApplication {
 
@@ -14,6 +18,10 @@ class MainApplication : Application(), ReactApplication {
       context = applicationContext,
       packageList = PackageList(this).packages.apply {
         add(MyAppPackage())
+        add(ScreenCapturePackage())
+        add(ForegroundAppPackage())
+        add(OverlayPackage())
+        add(NsfwTflitePackage())
       },
     )
   }

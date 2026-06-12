@@ -63,7 +63,7 @@ exports.getGiftByIdChild = async (req, res) => {
     });
 
     if (!gifts || gifts.length === 0) {
-      return res.status(404).json({ message: "No gifts found for this child" });
+      return res.status(200).json([]);
     }
 
     res.status(200).json(gifts);

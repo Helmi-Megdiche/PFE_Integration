@@ -86,7 +86,9 @@
   "checked": "تم التأكيد",
   "available": "متاح",
   "loading": "...",
-  "checkGift": "تأكيد الهدية"
+  "checkGift": "تأكيد الهدية",
+  "noGiftsYet": "لا توجد هدايا بعد",
+  "noGiftsHint": "لم يضف والدك أي هدية بعد. عد لاحقاً!"
 },
 "Parametre": {
   "title": "إعدادات",

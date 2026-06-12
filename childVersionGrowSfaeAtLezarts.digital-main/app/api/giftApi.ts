@@ -48,6 +48,13 @@ export const getGiftByIdChildApi = async (idenf: number, token?: string) => {
 
   const data = await response.json();
 
+  if (response.status === 404) {
+    const msg = String(data?.message ?? data?.error ?? "").toLowerCase();
+    if (msg.includes("no gifts")) {
+      return [];
+    }
+  }
+
   if (!response.ok) {
     throw new Error(
       data?.message || data?.error || "Erreur lors de la récupération des gifts de l'enfant"

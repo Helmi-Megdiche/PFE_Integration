@@ -86,7 +86,9 @@
   "checked": "Checked",
   "available": "Available",
   "loading": "...",
-  "checkGift": "Check gift"
+  "checkGift": "Check gift",
+  "noGiftsYet": "No gifts yet",
+  "noGiftsHint": "Your parent has not added any gifts for you. Check back later!"
 },
 "Parametre": {
   "title": "Settings",

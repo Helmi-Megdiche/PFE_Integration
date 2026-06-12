@@ -1,0 +1,224 @@
+{
+  "language": "اللغة",
+  "auth": {
+    "welcome": {
+      "getStarted": "ابدأ الآن"
+    },
+    "signin": {
+      "emailPlaceholder": "mail@gmail.com",
+      "passwordPlaceholder": "كلمة المرور",
+      "buttonAlertOne": "موافق",
+      "titleAlertOne": "خطأ",
+      "subTitleAlertOne": "يرجى ملء جميع الحقول",
+      "subtitleAlertTwo": "يرجى إدخال عنوان بريد إلكتروني صالح",
+      "loginButton": "تسجيل الدخول",
+      "loadingButton": "جاري التحميل...",
+      "forgotPassword": "نسيت كلمة المرور؟",
+      "createAccount": "إنشاء حساب",
+      "forgotPasswordTitle": "نسيت كلمة المرور",
+      "forgotPasswordMessage": "هذه الميزة ستكون متاحة قريباً",
+      "cancelButton": "إلغاء",
+      "understandButton": "مفهوم",
+      "errorTitle": "خطأ",
+      "errorMessage": "حدث خطأ ما"
+    },
+    "signup": {
+      "title": "إنشاء حساب",
+      "subtitle": "سجل للبدء",
+      "nomPlaceholder": "الاسم العائلي",
+      "prenomPlaceholder": "الاسم الشخصي",
+      "phonePlaceholder": "رقم الهاتف",
+      "emailPlaceholder": "mail@gmail.com",
+      "passwordPlaceholder": "كلمة المرور",
+      "profilePictureText": "انقر لإضافة صورة",
+      "changePhotoText": "تغيير الصورة",
+      "signupButton": "تسجيل",
+      "loadingButton": "جاري إنشاء الحساب...",
+      "loginLink": "هل لديك حساب بالفعل؟",
+      "loginLinkBold": "تسجيل الدخول",
+      "permissionTitle": "الإذن مطلوب",
+      "permissionMessage": "عذرًا، نحتاج إلى إذن الوصول إلى الصور لاختيار صورة الملف الشخصي.",
+      "errorTitle": "خطأ",
+      "errorMessage": "فشل في اختيار الصورة. يرجى المحاولة مرة أخرى.",
+      "fillFieldsError": "يرجى ملء جميع الحقول المطلوبة",
+      "validEmailError": "يرجى إدخال عنوان بريد إلكتروني صالح",
+      "passwordLengthError": "يجب أن تكون كلمة المرور 6 أحرف على الأقل",
+      "signupError": "فشل في إنشاء الحساب. يرجى المحاولة مرة أخرى."
+    }
+  },
+  "growSafe": {
+    "screen": {
+      "AddChild": {
+        "title": "إضافة طفل",
+        "subtitle": "ربط طفل بحساب ولي الأمر",
+        "nomPlaceholder": "الاسم",
+        "prenomPlaceholder": "اللقب",
+        "childIdPlaceholder": "معرّف الطفل",
+        "linkButton": "ربط طفل",
+        "alertTitle": "ربط طفل",
+        "alertMessage": "تم تحديث معلوماتك بنجاح.",
+        "alertButton": "حسنًا",
+        "UniqueCodePlaceholder": "الرمز الفريد",
+        "errorChildId": "معرّف الطفل مطلوب.",
+        "errorUniqueCode": "الرمز الفريد مطلوب.",
+        "errorNoParent": "لم يتم العثور على حساب ولي الأمر.",
+        "errorGeneric": "تعذر الاتصال. يرجى المحاولة مرة أخرى.",
+        "successMessage": "تم ربط الطفل بنجاح.",
+        "errorInvalidCode": "الرمز غير صالح.",
+        "errorNotFound": "لم يتم العثور على الطفل.",
+        "errorAlreadyLinked": "الطفل مرتبط بالفعل.",
+        "alertSuccess": "نجاح",
+        "linking": "جارٍ الربط..."
+      },
+      "BlockApp": {
+        "title": "حظر التطبيقات",
+        "subtitle": "تحكم في الوصول إلى التطبيقات",
+        "statisticsTitle": "الإحصائيات",
+        "totalApps": "إجمالي التطبيقات",
+        "blocked": "محظورة",
+        "unblocked": "غير محظورة",
+        "blockedStatus": "محظور",
+        "unblockedStatus": "غير محظور"
+      },
+      "ControllePage": {
+        "title": "تحكم في طفلك",
+        "controlText": "تحكم في طفلك",
+        "blockAppsCard": "حظر التطبيقات",
+        "timeManagementCard": "إدارة الوقت",
+        "locationsCard": "المواقع",
+        "messengerCard": "ماسنجر",
+        "taskcard":"إضافة مهمة",
+        "giftcard":"أضف هدية"
+      },
+      "TimeManagement": {
+        "title": "إدارة الوقت",
+        "subtitle": "تحكم في وقت الشاشة للأطفال",
+        "summaryTitle": "ملخص اليوم",
+        "appsText": "التطبيقات",
+        "totalTimeText": "الوقت الإجمالي",
+        "weeklyChartTitle": "وقت الشاشة الأسبوعي",
+        "chartSubtitle": "آخر 7 أيام",
+        "screenTimeLegend": "وقت الشاشة",
+        "timeUsedText": "مستخدم",
+        "statsIconLabel": "إحصائيات"
+      },
+      "LocationOneChild": {
+        "title": "موقع الطفل",
+        "subtitle": "تتبع أطفالك في الوقت الحقيقي"
+      },
+      "ChildList": {
+        "title": "أطفالي",
+        "subtitle": "إدارة ومراقبة أطفالك",
+        "addChildButton": "إضافة طفل",
+        "statsIconLabel": "إحصائيات",
+        "NoChildrenFound":"لم يتم العثور على أطفال"
+      },
+      "OurOffers": {
+        "title": "عروضنا",
+        "alert":"لا توجد عروض متاحة حاليًا. يرجى مراجعة تطبيق لاحقًا.",
+        "Includes":"يشمل",
+        "child":"طفل"
+      },
+      "Subscription": {
+        "titleCardOne": "الاشتراك",
+        "subTtitleCardOne": "اشتراك فعال",
+        "billingTextCardOne": "الفاتورة التالية",
+        "cancelButCardOne": "إلغاء الاشتراك",
+        "titleCardTwo": "سجل الدفعات",
+        "historySubtitleCardTwo": "إجمالي المدفوعات",
+        "transactionCardTwo": "عملية",
+        "buyButCardOne":"اختر عرضًا"
+      },
+      "AddTask":{
+        "titleCardOne":"إضافة مهمة جديدة",
+        "taskHolder":"عنوان المهمة",
+        "DescriptionHolder":"وصف",
+        "ScoreHolder":"نتيجة",
+        "buttonCardOne":"سجل المهام",
+        "titleCardTwo":"Task History",
+        "scoreSubTitle":"نتيجة",
+        "dateSubTitle":"التاريخ والوقت",
+        "DeleteButton":"يمسح"
+      },
+      "AddGift":{
+        "titleCardOne":"أضف هدية جديدة",
+        "taskHolder":"اسم الهدية",
+        "ScoreHolder":"نتيجة",
+        "buttonCardOne":"أضف هدية",
+        "titleCardTwo":"تاريخ الهدايا",
+        "scoreSubTitle":"نتيجة",
+        "dateSubTitle":"التاريخ والوقت",
+        "DeleteButton":"يمسح"
+      },
+      "Succes": {
+      "title": "نجاح",
+      "subTitle": "ابدأ بتجربة مجانية لمدة {{days}} يوم 🎁 لا حاجة إلى بطاقة ائتمان.",
+      "button": "إنهاء"
+      }
+    },
+    "tabsPage": {
+      "home": {
+        "title": "موقع الأطفال"
+      },
+      "ParameterPage": {
+        "title": "معلومات الملف الشخصي",
+        "subtitle": "معلوماتك الشخصية",
+        "loadingText": "جاري تحميل البيانات...",
+        "profilePictureAlt": "صورة الملف الشخصي",
+        "nameLabel": "الاسم العائلي",
+        "firstNameLabel": "الاسم الشخصي",
+        "phoneLabel": "رقم الهاتف",
+        "emailLabel": "البريد الإلكتروني",
+        "notSpecified": "غير محدد",
+        "addChildButton": "إضافة طفل",
+        "deleteAccountButton": "حذف الحساب",
+        "deletingButton": "جاري الحذف...",
+        "logoutButton": "تسجيل الخروج",
+        "deleteAccountTitle": "حذف الحساب",
+        "deleteAccountConfirm": "هل أنت متأكد أنك تريد حذف حسابك؟ هذا الإجراء لا رجعة فيه وستفقد جميع بياناتك.",
+        "deleteAccountSuccess": "تم حذف حسابك بنجاح.",
+        "deleteAccountError": "حدث خطأ أثناء حذف الحساب",
+        "logoutConfirmTitle": "تسجيل الخروج",
+        "logoutConfirmMessage": "هل أنت متأكد أنك تريد تسجيل الخروج؟",
+        "logoutSuccess": "تم تسجيل الخروج بنجاح",
+        "logoutError": "حدث خطأ أثناء تسجيل الخروج",
+        "errorTitle": "خطأ",
+        "errorMessage": "تعذر التعرف على حسابك",
+        "confirmDelete": "حذف",
+        "cancel": "إلغاء",
+        "logoutConfirm": "تسجيل الخروج",
+        "logoutCancel": "إلغاء",
+        "okButton": "موافق",
+        "selectLanguage": "اختر اللغة",
+        "languageChanged": "تغيرت اللغة",
+        "historique": "اشتراك"
+      },
+      "UpdateProfile": {
+        "title": "تحديث الملف الشخصي",
+        "subtitle": "قم بتحديث معلوماتك",
+        "editImageHint": "انقر لتغيير الصورة",
+        "nomPlaceholder": "الاسم العائلي",
+        "prenomPlaceholder": "الاسم الشخصي",
+        "phonePlaceholder": "رقم الهاتف",
+        "emailPlaceholder": "البريد الإلكتروني",
+        "passwordPlaceholder": "كلمة مرور جديدة (اترك فارغاً للحفاظ على الحالية)",
+        "updateButton": "تحديث",
+        "loadingButton": "جاري التحديث...",
+        "permissionTitle": "تم رفض الإذن",
+        "permissionMessage": "يجب السماح بالوصول إلى المعرض لتغيير صورة الملف الشخصي.",
+        "fillFieldsError": "يرجى ملء جميع الحقول المطلوبة.",
+        "validEmailError": "يرجى إدخال عنوان بريد إلكتروني صالح.",
+        "phoneLengthError": "يرجى إدخال رقم هاتف صالح.",
+        "passwordLengthError": "يجب أن تحتوي كلمة المرور على 6 أحرف على الأقل.",
+        "updateSuccessTitle": "نجاح",
+        "updateSuccessMessage": "تم تحديث ملفك الشخصي بنجاح.",
+        "updateErrorTitle": "خطأ",
+        "updateErrorMessage": "حدث خطأ أثناء تحديث ملفك الشخصي.",
+        "confirmUpdateTitle": "تحديث الملف الشخصي",
+        "confirmUpdateMessage": "هل أنت متأكد أنك تريد تحديث معلوماتك؟",
+        "confirmUpdateButton": "تحديث",
+        "cancelButton": "إلغاء"
+      }
+    }
+  }
+}

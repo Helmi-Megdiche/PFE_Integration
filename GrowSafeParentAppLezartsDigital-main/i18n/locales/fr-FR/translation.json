@@ -1,0 +1,224 @@
+{
+  "language": "Language",
+  "auth": {
+    "welcome": {
+      "getStarted": "Commencer"
+    },
+    "signin": {
+      "emailPlaceholder": "mail@gmail.com",
+      "passwordPlaceholder": "Mot de passe",
+      "buttonAlertOne": "OK",
+      "titleAlertOne": "erreur",
+      "subTitleAlertOne": "Veuillez remplir tous les champs",
+      "subtitleAlertTwo": "Veuillez entrer une adresse email valide",
+      "loginButton": "SE CONNECTER",
+      "loadingButton": "CHARGEMENT...",
+      "forgotPassword": "Mot de passe oublié ?",
+      "createAccount": "CRÉER UN COMPTE",
+      "forgotPasswordTitle": "Mot de passe oublié",
+      "forgotPasswordMessage": "Cette fonctionnalité sera disponible bientôt",
+      "cancelButton": "Annuler",
+      "understandButton": "Compris",
+      "errorTitle": "Erreur",
+      "errorMessage": "Une erreur s'est produite"
+    },
+    "signup": {
+      "title": "CRÉER UN COMPTE",
+      "subtitle": "INSCRIVEZ VOUS POUR COMMENCER",
+      "nomPlaceholder": "Nom",
+      "prenomPlaceholder": "Prénom",
+      "phonePlaceholder": "Numéro de téléphone",
+      "emailPlaceholder": "mail@gmail.com",
+      "passwordPlaceholder": "Mot de passe",
+      "profilePictureText": "Appuyez pour ajouter une photo",
+      "changePhotoText": "Changer de photo",
+      "signupButton": "S'INSCRIRE",
+      "loadingButton": "CRÉATION D UN COMPTE...",
+      "loginLink": "Vous avez déjà un compte ?",
+      "loginLinkBold": "Se connecter",
+      "permissionTitle": "Autorisation requise",
+      "permissionMessage": "Désolé, nous avons besoin de l autorisation d utiliser votre pellicule pour sélectionner une photo de profil.",
+      "errorTitle": "Error",
+      "errorMessage": "Impossible de sélectionner l image. Veuillez réessayer.",
+      "fillFieldsError": "Veuillez remplir tous les champs obligatoires.",
+      "validEmailError": "S il vous plaît, mettez une adresse email valide",
+      "passwordLengthError": "Le mot de passe doit comporter au moins 6 caractères.",
+      "signupError": "Impossible de créer le compte. Veuillez réessayer."
+    }
+  },
+  "growSafe": {
+    "screen": {
+      "AddChild": {
+        "title": "Ajouter un enfant",
+        "subtitle": "Lier un enfant à un parent",
+        "nomPlaceholder": "Nom",
+        "prenomPlaceholder": "Prénom",
+        "childIdPlaceholder": "ID enfant",
+        "linkButton": "Lier un enfant",
+        "alertTitle": "Lier un enfant",
+        "alertMessage": "Vos informations ont été mises à jour avec succès.",
+        "alertButton": "OK",
+        "UniqueCodePlaceholder": "Code unique",
+        "errorChildId": "L'ID enfant est requis.",
+        "errorUniqueCode": "Le code unique est requis.",
+        "errorNoParent": "Compte parent introuvable.",
+        "errorGeneric": "Connexion impossible. Veuillez réessayer.",
+        "successMessage": "Enfant lié avec succès.",
+        "errorInvalidCode": "Code invalide.",
+        "errorNotFound": "Enfant introuvable.",
+        "errorAlreadyLinked": "Enfant déjà lié.",
+        "alertSuccess": "Succès",
+        "linking": "Liaison en cours..."
+      },
+      "BlockApp": {
+        "title": "Blocage d'Applications",
+        "subtitle": "Contrôlez l'accès aux applications",
+        "statisticsTitle": "Statistiques",
+        "totalApps": "Total des applications",
+        "blocked": "Bloquées",
+        "unblocked": "Débloquées",
+        "blockedStatus": "Bloqué",
+        "unblockedStatus": "Débloqué"
+      },
+      "ControllePage": {
+        "title": "Contrôlez votre enfant",
+        "controlText": "Contrôlez votre enfant",
+        "blockAppsCard": "Block Apps",
+        "timeManagementCard": "Gestion de temps",
+        "locationsCard": "Localisations",
+        "messengerCard": "Messenger",
+        "taskcard": "ajouter une tâche",
+        "giftcard": "ajouter un cadeau"
+      },
+      "TimeManagement": {
+        "title": "Gestion du Temps",
+        "subtitle": "Contrôlez le temps d'écran des enfants",
+        "summaryTitle": "Résumé du jour",
+        "appsText": "Applications",
+        "totalTimeText": "Temps total",
+        "weeklyChartTitle": "Temps d'écran hebdomadaire",
+        "chartSubtitle": "7 derniers jours",
+        "screenTimeLegend": "Temps d'écran",
+        "timeUsedText": "Utilisé",
+        "statsIconLabel": "Statistiques"
+      },
+      "LocationOneChild": {
+        "title": "Localisation de enfant",
+        "subtitle": "Suivez vos enfants en temps réel"
+      },
+      "ChildList": {
+        "title": "Mes enfants",
+        "subtitle": "Gérez et surveillez vos enfants",
+        "addChildButton": "Ajouter un enfant",
+        "statsIconLabel": "Stats",
+        "NoChildrenFound": "Aucun enfant trouvé"
+      },
+      "OurOffers": {
+        "title": "Nos offres",
+        "alert": "Aucune offre disponible pour le moment. Veuillez réessayer plus tard.",
+        "Includes": "Comprend",
+        "child": "enfant"
+      },
+      "Subscription": {
+        "titleCardOne": "Abonnement",
+        "subTtitleCardOne": "Abonnement actif",
+        "billingTextCardOne": "Prochaine facturation",
+        "cancelButCardOne": "Annuler l'abonnement",
+        "titleCardTwo": "Historique des paiements",
+        "historySubtitleCardTwo": "paiements au total",
+        "transactionCardTwo": "Transaction",
+        "buyButCardOne": "Choisissez une offre"
+      },
+      "AddTask": {
+        "titleCardOne": "Ajouter une nouvelle tâche",
+        "taskHolder": "Titre de la tâche",
+        "DescriptionHolder": "Description",
+        "ScoreHolder": "Score",
+        "buttonCardOne": "Enregistrer la tâche",
+        "titleCardTwo": "Historique des tâches",
+        "scoreSubTitle": "score",
+        "dateSubTitle": "date et heure",
+        "DeleteButton": "Supprimer"
+      },
+      "AddGift": {
+        "titleCardOne": "Ajouter une nouvelle cadeau",
+        "taskHolder": "nom de cadeau",
+        "ScoreHolder": "Score",
+        "buttonCardOne": "Enregistrer la cadeau",
+        "titleCardTwo": "Historique des cadeaux",
+        "scoreSubTitle": "score",
+        "dateSubTitle": "date et heure",
+        "DeleteButton": "Supprimer"
+      },
+      "Succes": {
+        "title": "SUCCÈS",
+        "subTitle": "Commencez avec un essai gratuit de {{days}} jour(s) 🎁 Aucune carte bancaire requise.",
+        "button":"TERMINER"
+      }
+    },
+    "tabsPage": {
+      "home": {
+        "title": "Localisation des enfants"
+      },
+      "ParameterPage": {
+        "title": "INFORMATIONS DU PROFIL",
+        "subtitle": "VOS INFORMATIONS PERSONNELLES",
+        "loadingText": "Chargement des données...",
+        "profilePictureAlt": "Photo de profil",
+        "nameLabel": "Nom",
+        "firstNameLabel": "Prénom",
+        "phoneLabel": "Numéro de téléphone",
+        "emailLabel": "Email",
+        "notSpecified": "Non spécifié",
+        "addChildButton": "AJOUTER UN ENFANT",
+        "deleteAccountButton": "SUPPRIMER UN COMPTE",
+        "deletingButton": "SUPPRESSION...",
+        "logoutButton": "DÉCONNEXION",
+        "deleteAccountTitle": "SUPPRESSION DE COMPTE",
+        "deleteAccountConfirm": "Êtes-vous sûr de vouloir supprimer votre compte ? Cette action est irréversible et toutes vos données seront perdues.",
+        "deleteAccountSuccess": "Votre compte a été supprimé avec succès.",
+        "deleteAccountError": "Une erreur s'est produite lors de la suppression du compte",
+        "logoutConfirmTitle": "Déconnexion",
+        "logoutConfirmMessage": "Êtes-vous sûr de vouloir vous déconnecter ?",
+        "logoutSuccess": "Déconnexion réussie",
+        "logoutError": "Une erreur s'est produite lors de la déconnexion",
+        "errorTitle": "Erreur",
+        "errorMessage": "Impossible d'identifier votre compte",
+        "confirmDelete": "SUPPRIMER",
+        "cancel": "ANNULER",
+        "logoutConfirm": "Se déconnecter",
+        "logoutCancel": "Annuler",
+        "okButton": "OK",
+        "selectLanguage": "Sélectionner la langue",
+        "languageChanged": "Changement de langue",
+        "historique": "Abonnement"
+      },
+      "UpdateProfile": {
+        "title": "MODIFIER LE PROFIL",
+        "subtitle": "METTEZ À JOUR VOS INFORMATIONS",
+        "editImageHint": "Appuyez pour changer la photo",
+        "nomPlaceholder": "Nom",
+        "prenomPlaceholder": "Prénom",
+        "phonePlaceholder": "Numéro de téléphone",
+        "emailPlaceholder": "Email",
+        "passwordPlaceholder": "Nouveau mot de passe (laisser vide pour ne pas changer)",
+        "updateButton": "METTRE À JOUR",
+        "loadingButton": "MISE À JOUR...",
+        "permissionTitle": "Permission refusée",
+        "permissionMessage": "Vous devez autoriser l'accès à la galerie pour changer votre photo de profil.",
+        "fillFieldsError": "Veuillez remplir tous les champs obligatoires.",
+        "validEmailError": "Veuillez entrer une adresse email valide.",
+        "phoneLengthError": "Veuillez entrer un numéro de téléphone valide.",
+        "passwordLengthError": "Le mot de passe doit contenir au moins 6 caractères.",
+        "updateSuccessTitle": "Succès",
+        "updateSuccessMessage": "Votre profil a été mis à jour avec succès.",
+        "updateErrorTitle": "Erreur",
+        "updateErrorMessage": "Une erreur s'est produite lors de la mise à jour du profil.",
+        "confirmUpdateTitle": "Mise à jour du profil",
+        "confirmUpdateMessage": "Êtes-vous sûr de vouloir mettre à jour vos informations ?",
+        "confirmUpdateButton": "Mettre à jour",
+        "cancelButton": "Annuler"
+      }
+    }
+  }
+}

@@ -1,0 +1,224 @@
+{
+  "language": "Language",
+  "auth": {
+    "welcome": {
+      "getStarted": "Get Started"
+    },
+    "signin": {
+      "emailPlaceholder": "mail@gmail.com",
+      "passwordPlaceholder": "Password",
+      "buttonAlertOne": "OK",
+      "titleAlertOne": "Error",
+      "subTitleAlertOne": "Please fill in all fields",
+      "subtitleAlertTwo": "Please enter a valid email address",
+      "loginButton": "LOGIN",
+      "loadingButton": "LOADING...",
+      "forgotPassword": "Forgot password?",
+      "createAccount": "CREATE ACCOUNT",
+      "forgotPasswordTitle": "Forgot password",
+      "forgotPasswordMessage": "This feature will be available soon",
+      "cancelButton": "Cancel",
+      "understandButton": "Understood",
+      "errorTitle": "Error",
+      "errorMessage": "An error occurred"
+    },
+    "signup": {
+      "title": "CREATE ACCOUNT",
+      "subtitle": "SIGN UP TO GET STARTED",
+      "nomPlaceholder": "Last Name",
+      "prenomPlaceholder": "First Name",
+      "phonePlaceholder": "Phone Number",
+      "emailPlaceholder": "mail@gmail.com",
+      "passwordPlaceholder": "Password",
+      "profilePictureText": "Tap to add Photo",
+      "changePhotoText": "Change Photo",
+      "signupButton": "SIGN UP",
+      "loadingButton": "CREATING ACCOUNT...",
+      "loginLink": "Already have an account?",
+      "loginLinkBold": "Login",
+      "permissionTitle": "Permission required",
+      "permissionMessage": "Sorry, we need camera roll permissions to select a profile picture.",
+      "errorTitle": "Error",
+      "errorMessage": "Failed to pick image. Please try again.",
+      "fillFieldsError": "Please fill all required fields",
+      "validEmailError": "Please enter a valid email address",
+      "passwordLengthError": "Password must be at least 6 characters",
+      "signupError": "Failed to create account. Please try again."
+    }
+  },
+  "growSafe": {
+    "screen": {
+      "AddChild": {
+        "title": "Add a child",
+        "subtitle": "Link a child to a parent",
+        "nomPlaceholder": "Last name",
+        "prenomPlaceholder": "First name",
+        "childIdPlaceholder": "Child ID",
+        "linkButton": "Link a child",
+        "alertTitle": "Link a child",
+        "alertMessage": "Your information has been updated successfully.",
+        "alertButton": "OK",
+        "UniqueCodePlaceholder": "Unique code",
+        "errorChildId": "Child ID is required.",
+        "errorUniqueCode": "Unique code is required.",
+        "errorNoParent": "Parent account not found.",
+        "errorGeneric": "Unable to connect. Please try again.",
+        "successMessage": "Child linked successfully.",
+        "errorInvalidCode": "Invalid code.",
+        "errorNotFound": "Child not found.",
+        "errorAlreadyLinked": "Child already linked.",
+        "alertSuccess": "Success",
+        "linking": "Linking..."
+      },
+      "BlockApp": {
+        "title": "App Blocking",
+        "subtitle": "Control access to applications",
+        "statisticsTitle": "Statistics",
+        "totalApps": "Total Apps",
+        "blocked": "Blocked",
+        "unblocked": "Unblocked",
+        "blockedStatus": "Blocked",
+        "unblockedStatus": "Unblocked"
+      },
+      "ControllePage": {
+        "title": "Control Your Child",
+        "controlText": "Control your child",
+        "blockAppsCard": "Block Apps",
+        "timeManagementCard": "Time Management",
+        "locationsCard": "Locations",
+        "messengerCard": "Messenger",
+        "taskcard": "ajouter une tâche",
+        "giftcard": "add gift"
+      },
+      "TimeManagement": {
+        "title": "Time Management",
+        "subtitle": "Control children's screen time",
+        "summaryTitle": "Today's Summary",
+        "appsText": "Applications",
+        "totalTimeText": "Total Time",
+        "weeklyChartTitle": "Weekly Screen Time",
+        "chartSubtitle": "Last 7 days",
+        "screenTimeLegend": "Screen Time",
+        "timeUsedText": "Used",
+        "statsIconLabel": "Stats"
+      },
+      "LocationOneChild": {
+        "title": "Child Location",
+        "subtitle": "Track your children in real time"
+      },
+      "ChildList": {
+        "title": "My Children",
+        "subtitle": "Manage and monitor your children",
+        "addChildButton": "Add a Child",
+        "statsIconLabel": "Stats",
+        "NoChildrenFound": "No children found"
+      },
+      "OurOffers": {
+        "title": "Our Offers",
+        "alert": "No offers available at the moment. Please check back later.",
+        "Includes": "Includes",
+        "child": "child"
+      },
+      "Subscription": {
+        "titleCardOne": "Subscription",
+        "subTtitleCardOne": "Active subscription",
+        "billingTextCardOne": "Next billing",
+        "cancelButCardOne": "Cancel subscription",
+        "titleCardTwo": "Payment history",
+        "historySubtitleCardTwo": "total payments",
+        "transactionCardTwo": "Transaction",
+        "buyButCardOne": "Choose an offer"
+      },
+      "AddTask": {
+        "titleCardOne": "Add New Task",
+        "taskHolder": "Task title",
+        "DescriptionHolder": "Description",
+        "ScoreHolder": "Score",
+        "buttonCardOne": "Save Task",
+        "titleCardTwo": "Task History",
+        "scoreSubTitle": "score",
+        "dateSubTitle": "date & time ",
+        "DeleteButton": "Delete"
+      },
+      "AddGift": {
+        "titleCardOne": "Add a new gift",
+        "taskHolder": "gift name",
+        "ScoreHolder": "Score",
+        "buttonCardOne": "Save the gift",
+        "titleCardTwo": "Gift History",
+        "scoreSubTitle": "score",
+        "dateSubTitle": "date and time",
+        "DeleteButton": "Delete"
+      },
+      "Succes":{
+                "title":"SUCCÈS",
+                "subTitle": "Get started with a {{days}}-day free trial 🎁 No credit card required.",
+                "button": "FINISH"
+            }
+    },
+    "tabsPage": {
+      "home": {
+        "title": "Children's Location"
+      },
+      "ParameterPage": {
+        "title": "PROFILE INFORMATION",
+        "subtitle": "YOUR PERSONAL INFORMATION",
+        "loadingText": "Loading data...",
+        "profilePictureAlt": "Profile Photo",
+        "nameLabel": "Last Name",
+        "firstNameLabel": "First Name",
+        "phoneLabel": "Phone Number",
+        "emailLabel": "Email",
+        "notSpecified": "Not specified",
+        "addChildButton": "ADD A CHILD",
+        "deleteAccountButton": "DELETE ACCOUNT",
+        "deletingButton": "DELETING...",
+        "logoutButton": "LOGOUT",
+        "deleteAccountTitle": "ACCOUNT DELETION",
+        "deleteAccountConfirm": "Are you sure you want to delete your account? This action is irreversible and all your data will be lost.",
+        "deleteAccountSuccess": "Your account has been deleted successfully.",
+        "deleteAccountError": "An error occurred while deleting the account",
+        "logoutConfirmTitle": "Logout",
+        "logoutConfirmMessage": "Are you sure you want to logout?",
+        "logoutSuccess": "Logout successful",
+        "logoutError": "An error occurred while logging out",
+        "errorTitle": "Error",
+        "errorMessage": "Unable to identify your account",
+        "confirmDelete": "DELETE",
+        "cancel": "CANCEL",
+        "logoutConfirm": "Logout",
+        "logoutCancel": "Cancel",
+        "okButton": "OK",
+        "selectLanguage": "select Language",
+        "languageChanged": "language Changed",
+        "historique": "Subscription"
+      },
+      "UpdateProfile": {
+        "title": "UPDATE PROFILE",
+        "subtitle": "UPDATE YOUR INFORMATION",
+        "editImageHint": "Tap to change photo",
+        "nomPlaceholder": "Last Name",
+        "prenomPlaceholder": "First Name",
+        "phonePlaceholder": "Phone Number",
+        "emailPlaceholder": "Email",
+        "passwordPlaceholder": "New password (leave empty to keep current)",
+        "updateButton": "UPDATE",
+        "loadingButton": "UPDATING...",
+        "permissionTitle": "Permission denied",
+        "permissionMessage": "You must allow gallery access to change your profile picture.",
+        "fillFieldsError": "Please fill all required fields.",
+        "validEmailError": "Please enter a valid email address.",
+        "phoneLengthError": "Please enter a valid phone number.",
+        "passwordLengthError": "Password must contain at least 6 characters.",
+        "updateSuccessTitle": "Success",
+        "updateSuccessMessage": "Your profile has been updated successfully.",
+        "updateErrorTitle": "Error",
+        "updateErrorMessage": "An error occurred while updating your profile.",
+        "confirmUpdateTitle": "Update Profile",
+        "confirmUpdateMessage": "Are you sure you want to update your information?",
+        "confirmUpdateButton": "Update",
+        "cancelButton": "Cancel"
+      }
+    }
+  }
+}

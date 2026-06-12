@@ -15,6 +15,7 @@
   - [Adaptive Capture](#adaptive-capture)
 - [Tech Stack](#tech-stack)
 - [Repository Structure](#repository-structure)
+- [GrowSafe Integration (monorepo)](#growsafe-integration-monorepo)
 - [Prerequisites](#prerequisites)
 - [Setup & Installation](#setup--installation)
   - [Backend (Node.js + PostgreSQL)](#backend-nodejs--postgresql)
@@ -161,38 +162,43 @@ Implementation: `MobileApp/src/hooks/useScreenshotCapture.ts`, `MobileApp/src/ut
 ## Repository Structure
 
 ```text
-PFE/
-├── backend/
-│   ├── src/
-│   │   ├── middleware/          # verifyToken, auth, validation
-│   │   ├── routes/                # screen-events, dev token
-│   │   ├── db/migrations/         # 000_init, 001_screen_events, 002_dev_seed
-│   │   └── index.ts
-│   ├── .env.example
-│   ├── docker-compose.yml         # Postgres on host port 5433
-│   └── package.json
-├── backend/public/demo.html       # Parent dashboard (also served at /demo.html)
-├── MobileApp/                     # Primary React Native app (use this)
-│   ├── android/
-│   │   └── app/src/main/java/com/mobileapp/
-│   │       ├── screencapture/     # ScreenCaptureModule, Package
-│   │       ├── overlay/           # OverlayService, OverlayMissionModule (Sprint 5)
-│   │       └── MediaProjectionForegroundService.java
-│   ├── src/
-│   │   ├── navigation/            # React Navigation tabs + MissionScreen stack
-│   │   ├── screens/               # Monitor, Missions, Rewards, Badges, Profile
-│   │   ├── missions/              # presentMissionFromCapture, missionCompletion
-│   │   ├── native/OverlayMission.ts
-│   │   ├── hooks/useScreenshotCapture.ts, useMissionOverlayListener.ts
-│   │   ├── services/              # apiClient, missionsApi, screenEventsApi
-│   │   ├── config/apiConfig.ts
-│   │   └── utils/keywordFilter.ts
-│   └── package.json
-├── demo_dashboard.html            # Parent dashboard source (sync with backend/public/)
-├── docs/                          # Report artefacts (to be expanded)
-├── README.md
-└── .gitignore
+PFE_Integration/
+├── backend/                       # PFE AI API (PostgreSQL, port 3000) + bridge (Phase 1)
+├── backends/
+│   └── growsafe/                  # GrowSafe API (MySQL, port 5008)
+├── MobileApp/                     # PFE AI child reference app (RN 0.74)
+├── childVersionGrowSfaeAtLezarts.digital-main/   # GrowSafe child app
+├── GrowSafeParentAppLezartsDigital-main/           # GrowSafe parent app (Expo)
+├── packages/
+│   └── pfe-mobile-sdk/            # Shared bridge + PFE client (scaffold)
+├── demo_dashboard.html            # Parent web dashboard source
+├── docs/
+│   ├── integration_guide-plan.md
+│   ├── bridge_api.md
+│   ├── INTEGRATION_SETUP.md
+│   └── foreground_detection_decision.md
+└── README.md
 ```
+
+---
+
+## GrowSafe Integration (monorepo)
+
+This repository combines the **PFE AI layer** with the **GrowSafe Lezarts** parent/child apps. Integration is phased; Phase 0 (repo prep) is complete.
+
+| Component | Role | API port |
+|-----------|------|----------|
+| `backend/` | AI scores, missions, screen-events | **3000** |
+| `backends/growsafe/` | Auth, children, tasks, payments, messenger | **5008** |
+| `MobileApp/` | AI pipeline reference (to merge into child app) | 3000 |
+| `childVersionGrowSfaeAtLezarts.digital-main/` | GrowSafe child UI | 5008 |
+| `GrowSafeParentAppLezartsDigital-main/` | GrowSafe parent UI | 5008 |
+
+**Run both backends locally:** see [`docs/INTEGRATION_SETUP.md`](docs/INTEGRATION_SETUP.md).
+
+**Integration roadmap:** [`docs/integration_guide-plan.md`](docs/integration_guide-plan.md).
+
+**Bridge API (Phase 1):** [`docs/bridge_api.md`](docs/bridge_api.md).
 
 ---
 
@@ -200,7 +206,8 @@ PFE/
 
 - **Node.js** v18 or v20
 - **npm** or yarn
-- **PostgreSQL** 14+ or **Docker Desktop** (recommended)
+- **PostgreSQL** 14+ or **Docker Desktop** (recommended, PFE backend)
+- **MySQL** 8+ (GrowSafe backend — see `backends/growsafe/`)
 - **Android Studio** with SDK (API 29+)
 - **Java 17** (Gradle)
 - **Physical Android device** (API 29+) or emulator

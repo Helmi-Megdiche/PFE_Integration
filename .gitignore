@@ -4,8 +4,12 @@ node_modules/
 # Environment & secrets
 .env
 backend/.env
+backends/growsafe/.env
 .env.local
 .env.*.local
+
+# GrowSafe uploads (user-generated images)
+backends/growsafe/uploads/
 
 # Build outputs
 dist/

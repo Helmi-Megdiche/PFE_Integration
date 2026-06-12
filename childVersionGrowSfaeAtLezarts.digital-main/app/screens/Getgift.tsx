@@ -32,7 +32,8 @@ type Gift = {
 type Props = NativeStackScreenProps<RootStackParamList, 'Getgift'>;
 
 export default function Getgift({ navigation }: Props) {
-  const { user, token, setUser } = useAuth();
+  const { user, setUser } = useAuth();
+  const token = user?.token;
   const { t } = useTranslation();
 
   const [coins, setCoins] = useState(Number(user?.score ?? 0));

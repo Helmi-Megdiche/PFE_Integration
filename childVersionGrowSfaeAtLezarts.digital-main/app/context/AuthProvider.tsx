@@ -1,5 +1,9 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { setupAuthenticatedApi } from '../../src/auth/setupApiClient';
+import { tokenStorage } from '../../src/auth/tokenStorage';
+import { getApiBaseUrl } from '../../src/config/apiConfig';
+import { exchangeBridgeToken } from '../../src/services/bridgeClient';
 
 interface User {
   idenf: number;
@@ -17,6 +21,8 @@ interface User {
 interface AuthContextType {
   user: User | null;
   isLoading: boolean;
+  pfeToken: string | null;
+  pfeChildId: string | null;
   login: (
     idenf: number,
     nom: string,
@@ -71,9 +77,45 @@ const normalizeUser = (data: any): User => {
   };
 };
 
+async function syncPfeBridgeToken(growsafeToken: string): Promise<{
+  pfeToken: string | null;
+  pfeChildId: string | null;
+}> {
+  if (!growsafeToken?.trim()) {
+    return { pfeToken: null, pfeChildId: null };
+  }
+
+  try {
+    const result = await exchangeBridgeToken(growsafeToken.trim());
+    await tokenStorage.setToken(result.pfeToken);
+    if (result.pfeChildId) {
+      await tokenStorage.setChildId(String(result.pfeChildId));
+    }
+    setupAuthenticatedApi({
+      baseUrl: getApiBaseUrl(),
+      getAccessToken: () => tokenStorage.getToken(),
+    });
+    if (__DEV__) {
+      console.log('[bridge] PFE token exchanged', {
+        role: result.role,
+        pfeChildId: result.pfeChildId ?? null,
+      });
+    }
+    return {
+      pfeToken: result.pfeToken,
+      pfeChildId: result.pfeChildId ? String(result.pfeChildId) : null,
+    };
+  } catch (error) {
+    console.error('[bridge] exchange failed:', error);
+    return { pfeToken: null, pfeChildId: null };
+  }
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [user, setUser] = useState<User | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [pfeToken, setPfeToken] = useState<string | null>(null);
+  const [pfeChildId, setPfeChildId] = useState<string | null>(null);
 
   useEffect(() => {
     const loadUser = async () => {
@@ -86,6 +128,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           setUser(normalizedUser);
           await AsyncStorage.setItem('user', JSON.stringify(normalizedUser));
+
+          const bridge = await syncPfeBridgeToken(normalizedUser.token);
+          setPfeToken(bridge.pfeToken);
+          setPfeChildId(bridge.pfeChildId);
         }
       } catch (error) {
         console.log('Erreur loadUser:', error);
@@ -141,6 +187,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       await AsyncStorage.setItem('user', JSON.stringify(newUser));
       setUser(newUser);
+
+      const bridge = await syncPfeBridgeToken(token);
+      setPfeToken(bridge.pfeToken);
+      setPfeChildId(bridge.pfeChildId);
     } catch (error) {
       console.log('Erreur login:', error);
     } finally {
@@ -153,7 +203,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       await AsyncStorage.removeItem('user');
+      await tokenStorage.clearToken();
       setUser(null);
+      setPfeToken(null);
+      setPfeChildId(null);
     } catch (error) {
       console.log('Erreur logout:', error);
     } finally {
@@ -162,7 +215,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ user, isLoading, login, logout, setUser }}>
+    <AuthContext.Provider
+      value={{ user, isLoading, pfeToken, pfeChildId, login, logout, setUser }}
+    >
       {children}
     </AuthContext.Provider>
   );

@@ -200,6 +200,12 @@ This repository combines the **PFE AI layer** with the **GrowSafe Lezarts** pare
 
 **Bridge API (Phase 1):** [`docs/bridge_api.md`](docs/bridge_api.md).
 
+| Endpoint | Description |
+|----------|-------------|
+| `GET /api/bridge/health` | Bridge module health |
+| `POST /api/bridge/exchange` | GrowSafe JWT → PFE JWT (lazy provisioning) |
+| `POST /api/bridge/link-child` | Parent links GrowSafe `idenf` to PFE child UUID |
+
 ---
 
 ## Prerequisites

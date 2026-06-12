@@ -72,16 +72,33 @@ curl http://localhost:5008/
 
 ## 3. Shared JWT secret (bridge Option A — demo)
 
-For Phase 1 bridge testing, use the **same** value in both `.env` files:
+For bridge token exchange, use the **same** `JWT_SECRET` in both `.env` files:
 
 ```env
+# backend/.env (PFE)
+JWT_SECRET=your_shared_dev_secret_min_32_chars
+JWT_ISSUER=pfe-parental-control
+GROWSAFE_API_BASE_URL=http://localhost:5008
+
+# backends/growsafe/.env
 JWT_SECRET=your_shared_dev_secret_min_32_chars
 ```
 
-PFE also requires:
+Optional override if secrets must differ later:
 
 ```env
-JWT_ISSUER=pfe-parental-control
+GROWSAFE_JWT_SECRET=<growsafe-only-secret>
+```
+
+After `npm run db:migrate` in `backend/`, migration `016_identity_bridge.sql` creates `growsafe_identity_map`.
+
+**Test bridge:**
+
+```powershell
+# After GrowSafe child/parent login, paste token:
+curl -X POST http://localhost:3000/api/bridge/exchange `
+  -H "Content-Type: application/json" `
+  -d '{\"growsafeToken\":\"<GrowSafe JWT>\"}'
 ```
 
 ---
@@ -137,8 +154,8 @@ GrowSafe parent includes `scripts/allow-backend-firewall.ps1` for port 5008.
 
 | Phase | What works |
 |-------|------------|
-| **0** (now) | Both backends in repo; docs + migration draft + SDK scaffold |
-| **1** | `POST /api/bridge/exchange` + migration 016 applied |
+| **0** | Both backends in repo; docs + migration draft + SDK scaffold |
+| **1** (now) | `POST /api/bridge/exchange` + migration 016 + bridge service |
 | **2** | Child app dual API + AI native modules |
 | **3** | Parent app AI dashboard screens |
 

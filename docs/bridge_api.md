@@ -1,6 +1,6 @@
 # Bridge API — GrowSafe ↔ PFE Identity Exchange
 
-**Status:** Phase 0 contract (implementation in Phase 1)  
+**Status:** Phase 1 implemented (`backend/src/services/bridgeService.ts`, `backend/src/routes/bridge.routes.ts`)  
 **Service host:** PFE backend (`backend/`) on port **3000**  
 **Consumer:** GrowSafe parent/child apps via `@pfe/mobile-sdk`
 

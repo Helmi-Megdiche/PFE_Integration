@@ -12,6 +12,7 @@ import customMissionsRoutes from './customMissions.routes';
 import childRoutes from './child.routes';
 import devRoutes from './dev.routes';
 import debugRoutes from './debug.routes';
+import bridgeRoutes from './bridge.routes';
 
 const router = Router();
 
@@ -19,6 +20,9 @@ const router = Router();
 router.get('/health', (_req, res) => {
   res.json({ status: 'ok' });
 });
+
+/** GrowSafe ↔ PFE identity bridge (public exchange; link-child verifies PFE JWT internally). */
+router.use('/bridge', bridgeRoutes);
 
 /** Development helpers (JWT minting) — disabled in production. */
 if (!env.isProduction) {

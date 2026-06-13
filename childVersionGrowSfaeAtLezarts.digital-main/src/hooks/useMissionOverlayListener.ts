@@ -11,14 +11,23 @@ import {
 } from '../native/OverlayMission';
 import { executeMissionAction } from '../missions/missionCompletion';
 import {
+  LOCAL_RISK_BLOCK_MISSION_ID,
+} from '../missions/presentMissionFromCapture';
+import {
   clearStaleNotificationMissionLaunch,
   tryOpenPendingNotificationMission,
 } from '../missions/missionNotificationLaunch';
 import { promptOverlayPermissionIfNeeded } from '../native/overlayPermission';
+import { dismissOrphanedOverlayOnStartup } from '../missions/dismissOrphanedOverlay';
+import { refreshEnforcementCacheAfterMissionEnd } from '../missions/resolveEnforcementMission';
+import { prefetchEnforcementMission } from '../missions/prefetchEnforcementMission';
 import { navigateToMissionScreen } from '../navigation/navigationRef';
-import { forceEndMissionCaptureSession } from '../utils/missionCaptureSession';
+import {
+  beginMissionCaptureSession,
+  forceEndMissionCaptureSession,
+} from '../utils/missionCaptureSession';
 import { ApiHttpError } from '../services/apiClient';
-import { scError, scLog } from '../utils/screenCaptureLogger';
+import { scError, scLog, scWarn } from '../utils/screenCaptureLogger';
 
 function isMissionAlreadyFinishedError(err: unknown): boolean {
   if (err instanceof ApiHttpError && err.status === 409) {
@@ -85,6 +94,28 @@ async function handleOverlayAction(event: OverlayMissionActionEvent): Promise<vo
 
   scLog('Overlay mission action', event);
 
+  const isLocalOnly =
+    event.missionId === LOCAL_RISK_BLOCK_MISSION_ID || metadata.localOnly === true;
+
+  if (isLocalOnly) {
+    clearStaleNotificationMissionLaunch();
+    await hideMissionOverlay();
+    forceEndMissionCaptureSession();
+    if (event.action === 'start') {
+      navigateToMissionScreen({
+        missionId: event.missionId,
+        title: String(metadata.overlayTitle ?? 'Screen Break'),
+        description: String(metadata.overlayDescription ?? ''),
+        points: Number(metadata.overlayPoints ?? 0),
+        missionType: event.missionType,
+        metadata,
+      });
+    } else {
+      showBriefMessage('Stay on safe content — screen break acknowledged.');
+    }
+    return;
+  }
+
   if (event.action === 'start') {
     clearStaleNotificationMissionLaunch();
     await hideMissionOverlay();
@@ -111,67 +142,76 @@ async function handleOverlayAction(event: OverlayMissionActionEvent): Promise<vo
     return;
   }
 
-  try {
-    const result = await executeMissionAction(
-      event.missionId,
-      event.missionType,
-      metadata,
-      event.action,
-    );
+  if (event.action === 'complete' || event.action === 'abandon') {
+    // Dismiss immediately — API calls hang when SafeGuard is backgrounded (Messenger/Chrome).
     clearStaleNotificationMissionLaunch();
     await hideMissionOverlay();
     forceEndMissionCaptureSession();
-    showBriefMessage(result.message);
-  } catch (err) {
-    if (event.action === 'complete' && isMissionAlreadyFinishedError(err)) {
-      scLog('Mission already finished — dismissing enforcement overlay');
-      clearStaleNotificationMissionLaunch();
-      await hideMissionOverlay();
-      forceEndMissionCaptureSession();
-      showBriefMessage('Stay on safe content — mission already completed.');
-      return;
-    }
 
-    if (event.action === 'abandon' && isAbandonNotAllowedError(err)) {
-      scLog('Abandon skipped — enforcement overlay only', { missionId: event.missionId });
-      await dismissEnforcementOverlay(
-        event.missionId,
-        'Overlay dismissed for 2 minutes — stay on safe content.',
-      );
-      return;
-    }
-
-    if (
-      event.action === 'complete' &&
-      event.missionType === 'quiz' &&
-      isQuizNotPassedError(err)
-    ) {
-      scLog('Quiz not passed — re-showing overlay for retry');
-      showBriefMessage('Need at least 2 of 3 correct. Try again!');
+    void (async () => {
       try {
-        await showMissionOverlay({
-          missionId: event.missionId,
-          title: String(metadata.overlayTitle ?? 'Mission'),
-          description: String(metadata.overlayDescription ?? ''),
-          points: Number(metadata.overlayPoints ?? 0),
-          missionType: event.missionType,
-          metadata: quizRetryMetadata(metadata),
-        });
-      } catch (retryErr) {
-        scError('Quiz overlay retry failed', retryErr);
-        await hideMissionOverlay();
-        forceEndMissionCaptureSession();
-      }
-      return;
-    }
+        const result = await executeMissionAction(
+          event.missionId,
+          event.missionType,
+          metadata,
+          event.action,
+        );
+        if (event.action === 'complete') {
+          await refreshEnforcementCacheAfterMissionEnd();
+        }
+        showBriefMessage(result.message);
+      } catch (err) {
+        if (event.action === 'complete' && isMissionAlreadyFinishedError(err)) {
+          scLog('Mission already finished — overlay already dismissed');
+          await refreshEnforcementCacheAfterMissionEnd();
+          showBriefMessage('Stay on safe content — mission already completed.');
+          return;
+        }
 
-    const message = err instanceof Error ? err.message : String(err);
-    scWarn('Overlay mission action failed', { action: event.action, message });
-    clearStaleNotificationMissionLaunch();
-    await hideMissionOverlay();
-    forceEndMissionCaptureSession();
-    showBriefMessage(`Mission failed: ${message}`);
+        if (event.action === 'abandon' && isAbandonNotAllowedError(err)) {
+          scLog('Abandon skipped — enforcement overlay only', { missionId: event.missionId });
+          await blockResurfacedMission(event.missionId);
+          showBriefMessage('Overlay dismissed for 2 minutes — stay on safe content.');
+          return;
+        }
+
+        if (
+          event.action === 'complete' &&
+          event.missionType === 'quiz' &&
+          isQuizNotPassedError(err)
+        ) {
+          scLog('Quiz not passed — re-showing overlay for retry');
+          showBriefMessage('Need at least 2 of 3 correct. Try again!');
+          try {
+            beginMissionCaptureSession();
+            await showMissionOverlay({
+              missionId: event.missionId,
+              title: String(metadata.overlayTitle ?? 'Mission'),
+              description: String(metadata.overlayDescription ?? ''),
+              points: Number(metadata.overlayPoints ?? 0),
+              missionType: event.missionType,
+              metadata: quizRetryMetadata(metadata),
+            });
+          } catch (retryErr) {
+            scError('Quiz overlay retry failed', retryErr);
+            await hideMissionOverlay();
+            forceEndMissionCaptureSession();
+          }
+          return;
+        }
+
+        const message = err instanceof Error ? err.message : String(err);
+        scWarn('Overlay mission action failed', { action: event.action, message });
+        showBriefMessage(`Mission failed: ${message}`);
+      }
+    })();
+    return;
   }
+
+  const message = `Unhandled overlay action: ${event.action}`;
+  scWarn(message);
+  await hideMissionOverlay();
+  forceEndMissionCaptureSession();
 }
 
 /**
@@ -185,13 +225,22 @@ export function useMissionOverlayListener(): void {
       return;
     }
 
-    void promptOverlayPermissionIfNeeded();
+    const maybePromptOverlay = () => {
+      if (AppState.currentState === 'active') {
+        void promptOverlayPermissionIfNeeded();
+      }
+    };
+
+    maybePromptOverlay();
 
     const openPending = () => {
       void tryOpenPendingNotificationMission();
     };
 
-    openPending();
+    void dismissOrphanedOverlayOnStartup().then(() => {
+      void prefetchEnforcementMission();
+      openPending();
+    });
 
     const emitter = getOverlayMissionEmitter();
     const actionSub = emitter?.addListener(
@@ -216,6 +265,7 @@ export function useMissionOverlayListener(): void {
 
     const appStateSub = AppState.addEventListener('change', (next) => {
       if (next === 'active') {
+        maybePromptOverlay();
         void flushPendingOverlayEvents();
         openPending();
       }

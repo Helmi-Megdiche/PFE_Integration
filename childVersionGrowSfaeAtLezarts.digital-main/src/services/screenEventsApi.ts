@@ -20,6 +20,10 @@ export interface ScreenEventResponse {
 }
 
 /** POST /api/screen-events — Bearer JWT attached by apiClient. */
-export function postScreenEvent(payload: ScreenEventPayload): Promise<ScreenEventResponse> {
-  return api.post<ScreenEventResponse>('/screen-events', payload);
+export function postScreenEvent(
+  payload: ScreenEventPayload,
+  timeoutMs?: number,
+): Promise<ScreenEventResponse> {
+  const options = timeoutMs != null && timeoutMs > 0 ? { timeoutMs } : {};
+  return api.post<ScreenEventResponse>('/screen-events', payload, options);
 }

@@ -1,4 +1,4 @@
-import { Alert, Linking, NativeModules, Platform } from 'react-native';
+import { Linking, NativeModules, Platform } from 'react-native';
 
 interface OverlayPermissionNativeModule {
   hasOverlayPermission(): Promise<boolean>;
@@ -102,26 +102,13 @@ export async function clearPendingNotificationMission(): Promise<void> {
   }
 }
 
-let overlayPromptShownThisSession = false;
-
 /**
- * One-time dialog explaining draw-over permission (call on app start in dev).
+ * Overlay permission is requested when a mission needs it.
+ * Startup Alert dialogs fail on RN 0.84 ("not attached to an Activity").
  */
 export async function promptOverlayPermissionIfNeeded(): Promise<void> {
-  if (Platform.OS !== 'android' || overlayPromptShownThisSession) {
+  if (Platform.OS !== 'android') {
     return;
   }
-  const granted = await hasOverlayPermission();
-  if (granted) {
-    return;
-  }
-  overlayPromptShownThisSession = true;
-  Alert.alert(
-    'Display over other apps',
-    'To block Instagram and other apps with a mission screen immediately after risky content is detected, allow "Display over other apps" for this app in the next screen.',
-    [
-      { text: 'Not now', style: 'cancel' },
-      { text: 'Open settings', onPress: () => void requestOverlayPermission() },
-    ],
-  );
+  await hasOverlayPermission();
 }

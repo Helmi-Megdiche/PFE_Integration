@@ -120,6 +120,8 @@ public final class OverlayQuizHelper {
                 () -> {
                     optionsLayout.removeAllViews();
                     if (index[0] >= questions.length()) {
+                        progress.setText("Submitting answers…");
+                        questionView.setText("Please wait");
                         try {
                             JSONObject meta = new JSONObject(metaJson);
                             meta.put("submittedAnswers", submittedAnswers);

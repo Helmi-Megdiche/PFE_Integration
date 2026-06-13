@@ -38,6 +38,13 @@ public class OverlayService extends Service {
     @Nullable
     private static OverlayService runningInstance;
 
+    /** Survives service recreation so HIDE can remove a stuck overlay after Metro reload. */
+    @Nullable
+    private static View globalOverlayView;
+
+    @Nullable
+    private static WindowManager globalWindowManager;
+
     private final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     @Nullable
@@ -48,6 +55,20 @@ public class OverlayService extends Service {
     @Nullable
     public static OverlayService getRunningInstance() {
         return runningInstance;
+    }
+
+    /** Force-remove any mission overlay (orphaned after crash, reload, or completed mission). */
+    public static void forceDismissAnyOverlay() {
+        if (globalWindowManager != null && globalOverlayView != null) {
+            OverlayWindowHelper.detach(globalWindowManager, globalOverlayView);
+            globalOverlayView = null;
+        }
+        OverlayService instance = runningInstance;
+        if (instance != null) {
+            instance.removeOverlayNow();
+            instance.stopForeground(true);
+            instance.stopSelf();
+        }
     }
 
     @Override
@@ -61,7 +82,7 @@ public class OverlayService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         if (intent != null && ACTION_HIDE.equals(intent.getAction())) {
-            removeOverlayNow();
+            forceDismissAnyOverlay();
             stopForeground(true);
             stopSelf();
             return START_NOT_STICKY;
@@ -132,6 +153,7 @@ public class OverlayService extends Service {
                                                                 String missionId,
                                                                 String type,
                                                                 String metadataJson) {
+                                                            removeOverlayNow();
                                                             OverlayEventBridge.emitMissionAction(
                                                                     missionId,
                                                                     "complete",
@@ -186,6 +208,7 @@ public class OverlayService extends Service {
                                         @Override
                                         public void onComplete(
                                                 String id, String type, String meta) {
+                                            removeOverlayNow();
                                             OverlayEventBridge.emitMissionAction(
                                                     id, "complete", type, meta);
                                         }
@@ -193,11 +216,14 @@ public class OverlayService extends Service {
                                         @Override
                                         public void onAbandon(
                                                 String id, String type, String meta) {
+                                            removeOverlayNow();
                                             OverlayEventBridge.emitMissionAction(
                                                     id, "abandon", type, meta);
                                         }
                                     });
                     overlayView = root;
+                    globalOverlayView = root;
+                    globalWindowManager = windowManager;
                 };
 
         if (Looper.myLooper() == Looper.getMainLooper()) {
@@ -209,20 +235,23 @@ public class OverlayService extends Service {
 
     /** Synchronous remove on main thread — avoids racing addView with a posted remove. */
     private void removeOverlayNow() {
-        if (Looper.myLooper() == Looper.getMainLooper()) {
-            if (windowManager != null && overlayView != null) {
-                OverlayWindowHelper.detach(windowManager, overlayView);
-                overlayView = null;
-            }
-            return;
-        }
-        mainHandler.post(
+        Runnable removeTask =
                 () -> {
                     if (windowManager != null && overlayView != null) {
                         OverlayWindowHelper.detach(windowManager, overlayView);
                         overlayView = null;
                     }
-                });
+                    if (globalWindowManager != null && globalOverlayView != null) {
+                        OverlayWindowHelper.detach(globalWindowManager, globalOverlayView);
+                        globalOverlayView = null;
+                        globalWindowManager = null;
+                    }
+                };
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            removeTask.run();
+            return;
+        }
+        mainHandler.post(removeTask);
     }
 
     public void removeOverlay() {

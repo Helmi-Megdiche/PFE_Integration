@@ -39,6 +39,7 @@ import com.myapp.MediaProjectionForegroundService;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.lang.ref.WeakReference;
 import java.nio.ByteBuffer;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -90,6 +91,29 @@ public class ScreenCaptureModule extends ReactContextBaseJavaModule
 
     /** Singleton for optional MainActivity forwarding. */
     private static volatile ScreenCaptureModule instance;
+
+    @Nullable
+    private static WeakReference<Activity> hostActivityRef;
+
+    public static void bindHostActivity(@Nullable Activity activity) {
+        hostActivityRef = activity != null ? new WeakReference<>(activity) : null;
+    }
+
+    @Nullable
+    private Activity resolveActivity() {
+        Activity activity = getCurrentActivity();
+        if (activity != null && !activity.isFinishing()) {
+            bindHostActivity(activity);
+            return activity;
+        }
+        if (hostActivityRef != null) {
+            activity = hostActivityRef.get();
+            if (activity != null && !activity.isFinishing()) {
+                return activity;
+            }
+        }
+        return null;
+    }
 
     public ScreenCaptureModule(ReactApplicationContext reactContext) {
         super(reactContext);
@@ -151,8 +175,16 @@ public class ScreenCaptureModule extends ReactContextBaseJavaModule
     @ReactMethod
     public void requestPermission(Promise promise) {
         logJs("requestPermission() called");
-        Activity activity = getCurrentActivity();
+        mainHandler.post(() -> requestPermissionOnUiThread(promise, 0));
+    }
+
+    private void requestPermissionOnUiThread(Promise promise, int attempt) {
+        Activity activity = resolveActivity();
         if (activity == null) {
+            if (attempt < 8) {
+                mainHandler.postDelayed(() -> requestPermissionOnUiThread(promise, attempt + 1), 150);
+                return;
+            }
             logJs("requestPermission FAILED: no Activity");
             promise.reject("E_NO_ACTIVITY", "No foreground Activity to request MediaProjection");
             return;

@@ -81,6 +81,8 @@ export interface ApiRequestOptions {
   body?: unknown;
   /** Skip retry on 5xx/network (default: true for GET, false for mutations). */
   retry?: boolean;
+  /** Abort the request after this many ms (helps release OCR lock when the app is backgrounded). */
+  timeoutMs?: number;
 }
 
 /**
@@ -92,18 +94,24 @@ export async function apiRequest<T>(
   options: ApiRequestOptions = {},
 ): Promise<T> {
   const { baseUrl } = getApiClientConfig();
-  const { method = 'GET', body, retry = method === 'GET' } = options;
+  const { method = 'GET', body, retry = method === 'GET', timeoutMs } = options;
   const url = `${baseUrl}/api${path.startsWith('/') ? path : `/${path}`}`;
 
   let lastError: Error | undefined;
   const attempts = retry ? MAX_RETRIES : 1;
 
   for (let attempt = 0; attempt < attempts; attempt++) {
+    const controller = timeoutMs != null && timeoutMs > 0 ? new AbortController() : null;
+    const timer =
+      controller != null
+        ? setTimeout(() => controller.abort(), timeoutMs)
+        : undefined;
     try {
       const headers = await buildAuthHeaders();
       const response = await fetch(url, {
         method,
         headers,
+        signal: controller?.signal,
         ...(body !== undefined ? { body: JSON.stringify(body) } : {}),
       });
 
@@ -131,6 +139,10 @@ export async function apiRequest<T>(
       if (attempt < attempts - 1) {
         await sleep(BASE_DELAY_MS * 2 ** attempt);
       }
+    } finally {
+      if (timer !== undefined) {
+        clearTimeout(timer);
+      }
     }
   }
 
@@ -139,7 +151,8 @@ export async function apiRequest<T>(
 
 export const api = {
   get: <T>(path: string) => apiRequest<T>(path, { method: 'GET' }),
-  post: <T>(path: string, body: unknown) => apiRequest<T>(path, { method: 'POST', body }),
+  post: <T>(path: string, body: unknown, options: Omit<ApiRequestOptions, 'method' | 'body'> = {}) =>
+    apiRequest<T>(path, { method: 'POST', body, ...options }),
   put: <T>(path: string, body: unknown) => apiRequest<T>(path, { method: 'PUT', body }),
   patch: <T>(path: string, body: unknown) => apiRequest<T>(path, { method: 'PATCH', body }),
   delete: <T>(path: string) => apiRequest<T>(path, { method: 'DELETE' }),

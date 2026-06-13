@@ -5,6 +5,8 @@ import {
 } from '../native/overlayPermission';
 import { navigateToMissionScreen } from '../navigation/navigationRef';
 import { getMissionById } from '../services/missionsApi';
+import { hideMissionOverlay } from '../native/OverlayMission';
+import { forceEndMissionCaptureSession } from '../utils/missionCaptureSession';
 import { scLog, scWarn } from '../utils/screenCaptureLogger';
 
 let opening = false;
@@ -56,6 +58,8 @@ export async function tryOpenPendingNotificationMission(): Promise<void> {
         missionId: pending.missionId,
         status: mission.status,
       });
+      await hideMissionOverlay();
+      forceEndMissionCaptureSession();
       return;
     }
 

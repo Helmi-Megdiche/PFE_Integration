@@ -72,6 +72,10 @@ export function isFilteredSearchResultsContext(lower: string): boolean {
  */
 export function shouldCapFilteredSearchResults(text: string, tfliteScore: number): boolean {
   const lower = text.toLowerCase();
+  // Adult site brands/URLs in result titles (Pornhub, XNXX, …) are real exposure — do not cap.
+  if (isAdultSiteUrlContext(text)) {
+    return false;
+  }
   return (
     isFilteredSearchResultsContext(lower) &&
     tfliteScore < 30 &&

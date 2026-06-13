@@ -8,15 +8,12 @@ import {
   showMissionNotification,
 } from '../native/overlayPermission';
 import { clearStaleNotificationMissionLaunch } from '../missions/missionNotificationLaunch';
-import { beginMissionCaptureSession } from '../utils/missionCaptureSession';
+import {
+  beginMissionCaptureSession,
+  forceEndMissionCaptureSession,
+} from '../utils/missionCaptureSession';
+import { hideMissionOverlay } from '../native/OverlayMission';
 import { scLog, scWarn } from '../utils/screenCaptureLogger';
-
-/** Set when presentation was blocked upstream (debounce); avoids duplicate notifications. */
-export type PresentMissionOptions = {
-  skipNotification?: boolean;
-  /** Backend re-presented an existing mission during cooldown. */
-  reSurfaced?: boolean;
-};
 
 const RESURFACED_BLOCK_PREFIX = 'resurfaced_block_';
 const RESURFACED_BLOCK_MS = 2 * 60 * 1000;
@@ -36,6 +33,31 @@ export interface PresentMissionParams {
   metadata: Record<string, unknown>;
 }
 
+/** Client-side blocking overlay when no pending mission exists yet (API still in flight). */
+export const LOCAL_RISK_BLOCK_MISSION_ID = 'local-risk-block';
+
+export function buildLocalRiskBlockMission(): PresentMissionParams {
+  return {
+    missionId: LOCAL_RISK_BLOCK_MISSION_ID,
+    title: 'Screen Break',
+    description: 'Risky content was detected. Take a break from this screen.',
+    points: 20,
+    missionType: 'real_world',
+    metadata: { localOnly: true, action: 'digital_detox', minutes: 15 },
+  };
+}
+
+/** Set when presentation was blocked upstream (debounce); avoids duplicate notifications. */
+export type PresentMissionOptions = {
+  skipNotification?: boolean;
+  /** Backend re-presented an existing pending mission during cooldown. */
+  reSurfaced?: boolean;
+  /** Bypass startup grace for instant enforcement on risky third-party apps. */
+  forceImmediate?: boolean;
+  /** Overlay only — no API complete/abandon (used before POST returns). */
+  localOnly?: boolean;
+};
+
 /**
  * Shows a blocking mission UI after risky capture: overlay (preferred), else notification + in-app screen.
  */
@@ -45,6 +67,7 @@ function metadataForOverlay(params: PresentMissionParams): Record<string, unknow
     overlayTitle: params.title,
     overlayDescription: params.description,
     overlayPoints: params.points,
+    ...(params.metadata.localOnly ? { localOnly: true } : {}),
   };
 }
 
@@ -52,7 +75,11 @@ export async function presentMissionFromCapture(
   params: PresentMissionParams,
   options?: PresentMissionOptions,
 ): Promise<void> {
-  if (options?.reSurfaced && (await isResurfacedOverlayBlocked(params.missionId))) {
+  if (
+    options?.reSurfaced &&
+    !options.forceImmediate &&
+    (await isResurfacedOverlayBlocked(params.missionId))
+  ) {
     scLog('Skipping re-surfaced overlay — recent Later dismissal', {
       missionId: params.missionId,
     });
@@ -91,10 +118,18 @@ export async function presentMissionFromCapture(
   }
 
   try {
+    if (!options?.localOnly) {
+      await hideMissionOverlay();
+      forceEndMissionCaptureSession();
+    }
     await showMissionOverlay({ ...params, metadata: overlayMetadata });
     beginMissionCaptureSession();
     clearStaleNotificationMissionLaunch();
-    scLog('Mission overlay shown', { missionId: params.missionId });
+    scLog('Mission overlay shown', {
+      missionId: params.missionId,
+      immediate: options?.forceImmediate ?? false,
+      localOnly: options?.localOnly ?? false,
+    });
     if (!options?.skipNotification) {
       void showMissionNotification(params);
     }

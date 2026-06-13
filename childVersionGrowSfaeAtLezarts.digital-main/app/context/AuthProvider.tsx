@@ -106,7 +106,9 @@ async function syncPfeBridgeToken(growsafeToken: string): Promise<{
       pfeChildId: result.pfeChildId ? String(result.pfeChildId) : null,
     };
   } catch (error) {
-    console.error('[bridge] exchange failed:', error);
+    if (__DEV__) {
+      console.warn('[bridge] exchange failed (SafeGuard AI disabled until PFE backend is up):', error);
+    }
     return { pfeToken: null, pfeChildId: null };
   }
 }
@@ -129,9 +131,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           setUser(normalizedUser);
           await AsyncStorage.setItem('user', JSON.stringify(normalizedUser));
 
-          const bridge = await syncPfeBridgeToken(normalizedUser.token);
-          setPfeToken(bridge.pfeToken);
-          setPfeChildId(bridge.pfeChildId);
+          // Do not block the app shell — bridge can hang if PFE backend is down.
+          void syncPfeBridgeToken(normalizedUser.token).then((bridge) => {
+            setPfeToken(bridge.pfeToken);
+            setPfeChildId(bridge.pfeChildId);
+          });
         }
       } catch (error) {
         console.log('Erreur loadUser:', error);
@@ -187,13 +191,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       await AsyncStorage.setItem('user', JSON.stringify(newUser));
       setUser(newUser);
+      setIsLoading(false);
 
-      const bridge = await syncPfeBridgeToken(token);
-      setPfeToken(bridge.pfeToken);
-      setPfeChildId(bridge.pfeChildId);
+      void syncPfeBridgeToken(token).then((bridge) => {
+        setPfeToken(bridge.pfeToken);
+        setPfeChildId(bridge.pfeChildId);
+      });
     } catch (error) {
       console.log('Erreur login:', error);
-    } finally {
       setIsLoading(false);
     }
   };

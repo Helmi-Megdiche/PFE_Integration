@@ -8,9 +8,10 @@ import getScreenCaptureModule, {
 import { keywordFilter } from '../utils/keywordFilter';
 import { classifyImage } from '../services/imageClassifier';
 import { extractTextMixed } from '../services/mixedScriptOcr';
-import { postScreenEvent } from '../services/screenEventsApi';
+import { submitScreenEvent, flushQueuedScreenEvents } from '../services/screenEventSubmission';
+import { maybePresentImmediateEnforcement } from '../missions/maybePresentImmediateEnforcement';
+import { prefetchEnforcementMission } from '../missions/prefetchEnforcementMission';
 import { clearStaleNotificationMissionLaunch } from '../missions/missionNotificationLaunch';
-import { presentMissionFromCapture } from '../missions/presentMissionFromCapture';
 import { withTimeout } from '../utils/withTimeout';
 import {
   applyExplicitOcrBoost,
@@ -41,7 +42,6 @@ import { shouldNeutralizeLauncherWidgetCapture } from '../utils/launcherCaptureC
 import {
   markMonitoringStarted,
   resetMissionPresentationGuard,
-  shouldPresentMissionFromCapture,
 } from '../utils/missionPresentationGuard';
 import { scError, scLog, scWarn } from '../utils/screenCaptureLogger';
 import { detectCaptureQuality } from '../utils/captureQuality';
@@ -84,9 +84,8 @@ const MISSION_FOREGROUND_GRACE_MS = 120_000;
 /** OCR + TFLite must finish within this window (Arabic Tesseract timeout is 25s). */
 const VISION_PIPELINE_TIMEOUT_MS = 25_000;
 const FOREGROUND_LOOKUP_TIMEOUT_MS = 2_500;
-const API_POST_TIMEOUT_MS = 12_000;
 /** Force-release OCR lock if a frame handler never settles (prevents permanent capture stall). */
-const FRAME_PROCESSING_WATCHDOG_MS = 25_000;
+const FRAME_PROCESSING_WATCHDOG_MS = 18_000;
 
 function isUsableForegroundPackage(pkg: string | null | undefined): pkg is string {
   if (!pkg || pkg === 'unknown' || pkg === SYSTEM_UI_PACKAGE) {
@@ -740,67 +739,37 @@ export function useScreenshotCapture(options: UseScreenshotCaptureOptions = {}) 
           return { success: false, skippedReason: 'stale' };
         }
 
-        const screenEventResponse = await withTimeout(
-          postScreenEvent(payload),
-          API_POST_TIMEOUT_MS,
-          null,
-        );
-        if (!screenEventResponse) {
-          scWarn('POST /api/screen-events timed out', { timeoutMs: API_POST_TIMEOUT_MS });
-          return { success: false, skippedReason: 'api_timeout' };
-        }
-        scLog('POST /api/screen-events OK');
-
-        if (!isActive()) {
-          scWarn('Stale frame aborted — mission presentation skipped', { filePath });
-          return { success: true, skippedReason: 'stale' };
-        }
-
-        if (screenEventResponse.newMission?.id) {
-          const nm = screenEventResponse.newMission;
-          if (isLauncherPackage(attributionPackage)) {
-            scLog('Mission presentation skipped — home/launcher foreground', {
-              missionId: nm.id,
-              package: attributionPackage,
-            });
-          } else if (
-            shouldPresentMissionFromCapture(nm.id, { reSurfaced: nm.reSurfaced })
-          ) {
-            scLog('New mission from screen event — presenting mission UI', {
-              missionId: nm.id,
-              title: nm.title,
-              reSurfaced: nm.reSurfaced ?? false,
-            });
-            void presentMissionFromCapture(
-              {
-                missionId: nm.id,
-                title: nm.title,
-                description: nm.description,
-                points: nm.points,
-                missionType: String(nm.type ?? nm.metadata?.type ?? 'real_world'),
-                metadata: (nm.metadata ?? {}) as Record<string, unknown>,
-              },
-              { reSurfaced: nm.reSurfaced },
-            );
-          } else {
-            scLog('Mission presentation skipped — debounce or startup grace', {
-              missionId: nm.id,
-              reSurfaced: nm.reSurfaced ?? false,
-            });
-          }
-        } else if (screenEventResponse.missionGeneration) {
-          scLog(
-            finalRiskFlag ? 'Risky capture — no mission overlay' : 'No new mission',
-            screenEventResponse.missionGeneration,
-          );
-        } else if (finalRiskFlag) {
-          scLog('Risky capture — no mission in API response', { combinedRiskScore });
-        }
         setLastCaptureAt(payload.timestamp);
         lastCaptureMsRef.current = Date.now();
         setLastError(null);
-
         updateRiskAndInterval(combinedRiskScore);
+
+        // Release OCR lock before network — API/mission must not block the next capture.
+        clearTimeout(processingWatchdog);
+        if (processingHeartbeat !== undefined) {
+          clearInterval(processingHeartbeat);
+        }
+        processingStartTimeRef.current = 0;
+        if (processingGenerationRef.current === generation) {
+          isProcessingRef.current = false;
+        }
+
+        void maybePresentImmediateEnforcement({
+          attributionPackage,
+          combinedRiskScore,
+          finalRiskFlag,
+        });
+
+        void submitScreenEvent({
+          payload,
+          attributionPackage,
+          finalRiskFlag,
+          combinedRiskScore,
+        }).catch((err) => {
+          scError('Screen event submission failed', err);
+          const message = err instanceof Error ? err.message : String(err);
+          setLastError(message);
+        });
 
         return { success: true, event: payload };
       } catch (err) {
@@ -1043,6 +1012,7 @@ export function useScreenshotCapture(options: UseScreenshotCaptureOptions = {}) 
       setLastError(null);
       markMonitoringStarted();
       clearStaleNotificationMissionLaunch();
+      void prefetchEnforcementMission();
 
       return true;
     } catch (err) {
@@ -1208,6 +1178,10 @@ export function useScreenshotCapture(options: UseScreenshotCaptureOptions = {}) 
         lastAppPackageRef.current = APP_OWN_PACKAGE;
         lastAppPackageUpdatedAtRef.current = Date.now();
         scLog('AppState active — switch baseline reset to own app');
+        void flushQueuedScreenEvents();
+        setTimeout(() => {
+          void flushQueuedScreenEvents();
+        }, 3_000);
       }
     });
 

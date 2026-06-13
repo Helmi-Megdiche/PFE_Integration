@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
   Pressable,
   StyleSheet,
   Text,
@@ -16,6 +15,7 @@ const CONSENT_KEY = 'safeguard_consent';
 export function MonitorScreen(): React.JSX.Element {
   const [consentGranted, setConsentGranted] = useState(false);
   const [consentChecked, setConsentChecked] = useState(false);
+  const [showReview, setShowReview] = useState(false);
 
   useEffect(() => {
     AsyncStorage.getItem(CONSENT_KEY)
@@ -28,18 +28,8 @@ export function MonitorScreen(): React.JSX.Element {
   const grantConsent = useCallback(async () => {
     await AsyncStorage.setItem(CONSENT_KEY, 'true');
     setConsentGranted(true);
+    setShowReview(false);
   }, []);
-
-  const showConsentDialog = useCallback(() => {
-    Alert.alert(
-      'SafeGuard Monitoring',
-      'This feature captures screen content to detect risky behavior and may show educational missions. Monitoring only runs while you enable it on this screen.\n\nDo you agree to use SafeGuard monitoring?',
-      [
-        { text: 'Not now', style: 'cancel' },
-        { text: 'I agree', onPress: () => void grantConsent() },
-      ],
-    );
-  }, [grantConsent]);
 
   if (!consentChecked) {
     return (
@@ -53,12 +43,36 @@ export function MonitorScreen(): React.JSX.Element {
     return (
       <View style={styles.centered}>
         <Text style={styles.title}>SafeGuard Monitor</Text>
-        <Text style={styles.body}>
-          Parental AI monitoring requires your consent before it can start.
-        </Text>
-        <Pressable style={styles.button} onPress={showConsentDialog}>
-          <Text style={styles.buttonText}>Review & enable</Text>
-        </Pressable>
+        {showReview ? (
+          <>
+            <Text style={styles.reviewTitle}>Review consent</Text>
+            <Text style={styles.body}>
+              This feature captures screen content to detect risky behavior and may
+              show educational missions. Monitoring only runs while you enable it on
+              this screen.
+            </Text>
+            <View style={styles.actions}>
+              <Pressable
+                style={[styles.button, styles.secondaryButton]}
+                onPress={() => setShowReview(false)}
+              >
+                <Text style={styles.secondaryButtonText}>Not now</Text>
+              </Pressable>
+              <Pressable style={styles.button} onPress={() => void grantConsent()}>
+                <Text style={styles.buttonText}>I agree</Text>
+              </Pressable>
+            </View>
+          </>
+        ) : (
+          <>
+            <Text style={styles.body}>
+              Parental AI monitoring requires your consent before it can start.
+            </Text>
+            <Pressable style={styles.button} onPress={() => setShowReview(true)}>
+              <Text style={styles.buttonText}>Review & enable</Text>
+            </Pressable>
+          </>
+        )}
       </View>
     );
   }
@@ -90,6 +104,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
     textAlign: 'center',
   },
+  reviewTitle: {
+    fontSize: 18,
+    fontWeight: '700',
+    color: '#333',
+    marginBottom: 8,
+    textAlign: 'center',
+  },
   body: {
     fontSize: 15,
     color: '#444',
@@ -97,14 +118,30 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginBottom: 24,
   },
+  actions: {
+    flexDirection: 'row',
+    gap: 12,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+  },
   button: {
     backgroundColor: '#EF7E56',
     paddingVertical: 14,
     paddingHorizontal: 28,
     borderRadius: 14,
   },
+  secondaryButton: {
+    backgroundColor: '#fff',
+    borderWidth: 2,
+    borderColor: '#EF7E56',
+  },
   buttonText: {
     color: '#fff',
+    fontWeight: '800',
+    fontSize: 16,
+  },
+  secondaryButtonText: {
+    color: '#EF7E56',
     fontWeight: '800',
     fontSize: 16,
   },

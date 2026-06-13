@@ -1,7 +1,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
-  Alert,
+  AppState,
   Platform,
   Pressable,
   StyleSheet,
@@ -11,6 +11,7 @@ import {
 } from 'react-native';
 import { useScreenshotCapture } from '../hooks/useScreenshotCapture';
 import getScreenCaptureModule from '../native/ScreenCapture';
+import { hasOverlayPermission, requestOverlayPermission } from '../native/overlayPermission';
 import { scLog, scWarn } from '../utils/screenCaptureLogger';
 import { getMonitoringIntent, setMonitoringIntent } from '../utils/monitoringIntent';
 import { setMonitoringActive } from '../state/monitoringState';
@@ -21,23 +22,15 @@ export interface ScreenMonitorProps {
   consentGranted: boolean;
 }
 
-function showUsageAccessDialog(onOpenSettings: () => void): void {
-  Alert.alert(
-    'Usage access required',
-    'To detect which app is on screen (Chrome, Instagram, etc.), enable Usage access for this app in system settings.\n\nWithout it, app names may show as "unknown".',
-    [
-      { text: 'Later', style: 'cancel' },
-      { text: 'Open settings', onPress: onOpenSettings },
-    ],
-  );
-}
-
 export function ScreenMonitor({
   intervalMs = 60_000,
   consentGranted,
 }: ScreenMonitorProps) {
   const [enabled, setEnabled] = useState(false);
   const [isBusy, setIsBusy] = useState(false);
+  const [showUsagePrompt, setShowUsagePrompt] = useState(false);
+  const [showOverlayPrompt, setShowOverlayPrompt] = useState(false);
+  const [overlayGranted, setOverlayGranted] = useState(false);
   const [lastResult, setLastResult] = useState<CaptureCycleResult | null>(null);
 
   const onCycleComplete = useCallback((result: CaptureCycleResult) => {
@@ -74,6 +67,33 @@ export function ScreenMonitor({
       void refreshUsageAccess();
     }
   }, [refreshUsageAccess]);
+
+  const refreshOverlayAccess = useCallback(async () => {
+    const ok = await hasOverlayPermission();
+    setOverlayGranted(ok);
+    if (ok) {
+      setShowOverlayPrompt(false);
+    }
+    return ok;
+  }, []);
+
+  useEffect(() => {
+    if (Platform.OS === 'android') {
+      void refreshOverlayAccess();
+    }
+  }, [refreshOverlayAccess]);
+
+  useEffect(() => {
+    if (Platform.OS !== 'android') {
+      return;
+    }
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') {
+        void refreshOverlayAccess();
+      }
+    });
+    return () => sub.remove();
+  }, [refreshOverlayAccess]);
 
   /** Resume monitoring after MediaProjection consent reloads the React Activity. */
   useEffect(() => {
@@ -119,9 +139,11 @@ export function ScreenMonitor({
         if (value) {
           const usageOk = await refreshUsageAccess();
           if (!usageOk) {
-            showUsageAccessDialog(() => {
-              void openUsageAccessSettings();
-            });
+            setShowUsagePrompt(true);
+          }
+          const overlayOk = await refreshOverlayAccess();
+          if (!overlayOk) {
+            setShowOverlayPrompt(true);
           }
           const started = await startMonitoring();
           scLog('Toggle ON result', { started });
@@ -144,6 +166,7 @@ export function ScreenMonitor({
       permissionGranted,
       usageAccessGranted,
       refreshUsageAccess,
+      refreshOverlayAccess,
       openUsageAccessSettings,
       startMonitoring,
       stopMonitoring,
@@ -195,14 +218,80 @@ export function ScreenMonitor({
         </Text>
         {!usageAccessGranted && (
           <Pressable
-            onPress={() => {
-              showUsageAccessDialog(() => void openUsageAccessSettings());
-            }}
+            onPress={() => setShowUsagePrompt(true)}
             accessibilityRole="button">
             <Text style={styles.link}>Enable</Text>
           </Pressable>
         )}
       </View>
+
+      <View style={styles.usageRow}>
+        <Text style={styles.meta}>
+          Display over apps: {overlayGranted ? 'granted' : 'not granted'}
+        </Text>
+        {!overlayGranted && (
+          <Pressable
+            onPress={() => setShowOverlayPrompt(true)}
+            accessibilityRole="button">
+            <Text style={styles.link}>Enable</Text>
+          </Pressable>
+        )}
+      </View>
+
+      {showOverlayPrompt && !overlayGranted && (
+        <View style={styles.promptCard}>
+          <Text style={styles.promptTitle}>Display over other apps</Text>
+          <Text style={styles.promptBody}>
+            Allow this permission so missions appear on top of Chrome, Messenger, and other
+            apps immediately after risky content is detected. Without it, missions only open when
+            you return to SafeGuard.
+          </Text>
+          <View style={styles.promptActions}>
+            <Pressable onPress={() => setShowOverlayPrompt(false)} accessibilityRole="button">
+              <Text style={styles.promptLater}>Later</Text>
+            </Pressable>
+            <Pressable
+              style={styles.promptButton}
+              onPress={() => {
+                setShowOverlayPrompt(false);
+                void requestOverlayPermission();
+              }}
+              accessibilityRole="button">
+              <Text style={styles.promptButtonText}>Open settings</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
+
+      {isMonitoring && !overlayGranted && (
+        <Text style={styles.warning}>
+          Missions will not block other apps until &quot;Display over other apps&quot; is enabled.
+        </Text>
+      )}
+
+      {showUsagePrompt && !usageAccessGranted && (
+        <View style={styles.promptCard}>
+          <Text style={styles.promptTitle}>Usage access required</Text>
+          <Text style={styles.promptBody}>
+            To detect which app is on screen (Chrome, Instagram, etc.), enable Usage access
+            for this app in system settings. Without it, app names may show as unknown.
+          </Text>
+          <View style={styles.promptActions}>
+            <Pressable onPress={() => setShowUsagePrompt(false)} accessibilityRole="button">
+              <Text style={styles.promptLater}>Later</Text>
+            </Pressable>
+            <Pressable
+              style={styles.promptButton}
+              onPress={() => {
+                setShowUsagePrompt(false);
+                void openUsageAccessSettings();
+              }}
+              accessibilityRole="button">
+              <Text style={styles.promptButtonText}>Open settings</Text>
+            </Pressable>
+          </View>
+        </View>
+      )}
 
       {isBusy && (
         <View style={styles.statusRow}>
@@ -285,6 +374,31 @@ const styles = StyleSheet.create({
   status: { fontSize: 14, color: '#2563eb', flex: 1 },
   meta: { fontSize: 13, color: '#64748b' },
   link: { fontSize: 13, color: '#2563eb', fontWeight: '600' },
+  promptCard: {
+    backgroundColor: '#eff6ff',
+    borderRadius: 8,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#bfdbfe',
+    gap: 8,
+  },
+  promptTitle: { fontSize: 15, fontWeight: '700', color: '#1e3a8a' },
+  promptBody: { fontSize: 13, color: '#1e40af', lineHeight: 18 },
+  promptActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+    gap: 16,
+    marginTop: 4,
+  },
+  promptLater: { fontSize: 14, color: '#64748b', fontWeight: '600' },
+  promptButton: {
+    backgroundColor: '#2563eb',
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 8,
+  },
+  promptButtonText: { color: '#fff', fontWeight: '700', fontSize: 14 },
   card: {
     backgroundColor: '#f8fafc',
     borderRadius: 8,

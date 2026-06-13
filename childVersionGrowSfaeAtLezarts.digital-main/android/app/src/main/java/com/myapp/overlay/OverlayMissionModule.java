@@ -78,12 +78,7 @@ public class OverlayMissionModule extends ReactContextBaseJavaModule {
     public void hideOverlay(Promise promise) {
         try {
             ReactApplicationContext ctx = getReactApplicationContext();
-            OverlayService service = OverlayService.getRunningInstance();
-            if (service != null) {
-                service.removeOverlay();
-                service.stopForeground(true);
-                service.stopSelf();
-            }
+            OverlayService.forceDismissAnyOverlay();
             Intent intent = new Intent(ctx, OverlayService.class);
             intent.setAction(OverlayService.ACTION_HIDE);
             ctx.startService(intent);

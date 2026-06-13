@@ -2,6 +2,7 @@ import {
   hasExplicitGoogleSearchIntent,
   isFilteredSearchResultsContext,
 } from './riskySearchContext';
+import { isAdultSiteUrlContext } from './adultSiteContext';
 
 /**
  * Suppress keyword false positives when "nsfw" / "adult" appear in parental-control
@@ -147,9 +148,11 @@ export function filterBenignKeywordMatches(
   }
 
   // Mode IA / Tous Images SERP: stale URL params (q=gore) are not active searches.
+  // Keep adult site brands/URLs in result listings (Pornhub, XNXX, …).
   if (
     isFilteredSearchResultsContext(lower) &&
-    !hasExplicitGoogleSearchIntent(text)
+    !hasExplicitGoogleSearchIntent(text) &&
+    !isAdultSiteUrlContext(text)
   ) {
     return [];
   }

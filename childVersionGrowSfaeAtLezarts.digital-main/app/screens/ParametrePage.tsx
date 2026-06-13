@@ -9,7 +9,6 @@ import {
   Platform,
   Image,
   ScrollView,
-  Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
@@ -45,6 +44,7 @@ export default function ParametrePage({ navigation }: Props) {
   const { t, i18n } = useTranslation();
 
   const [primaryButtonScale, setPrimaryButtonScale] = useState(1);
+  const [confirmLogout, setConfirmLogout] = useState(false);
   const [accountId, setAccountId] = useState<number>(user?.idenf ?? 4);
   const [uniqueCode, setUniqueCode] = useState<string>(cleanUniqueCode(user?.uniqueCode));
   const [score, setScore] = useState<number>(user?.score ?? 0);
@@ -108,26 +108,16 @@ export default function ParametrePage({ navigation }: Props) {
   }, [user?.idenf, user?.token, setUser]);
 
   const onLogout = () => {
-    Alert.alert(
-      t("screens.Parametre.logoutTitle"),
-      t("screens.Parametre.logoutMessage"),
-      [
-        {
-          text: t("screens.Parametre.cancel"),
-          style: 'cancel',
-        },
-        {
-          text: t("screens.Parametre.yes"),
-          onPress: async () => {
-            try {
-              await logout();
-            } catch (error) {
-              Alert.alert(t("screens.Parametre.Erreur"), t("screens.Parametre.logoutError"));
-            }
-          },
-        },
-      ]
-    );
+    setConfirmLogout(true);
+  };
+
+  const handleConfirmLogout = async () => {
+    try {
+      setConfirmLogout(false);
+      await logout();
+    } catch (error) {
+      console.error('Logout failed:', error);
+    }
   };
 
   const onGiveAccess = () => {
@@ -159,6 +149,25 @@ export default function ParametrePage({ navigation }: Props) {
 
   return (
     <SafeAreaView style={styles.container}>
+      {confirmLogout ? (
+        <View style={styles.logoutOverlay}>
+          <View style={styles.logoutDialog}>
+            <Text style={styles.logoutDialogTitle}>{t("screens.Parametre.logoutTitle")}</Text>
+            <Text style={styles.logoutDialogMessage}>{t("screens.Parametre.logoutMessage")}</Text>
+            <View style={styles.logoutDialogActions}>
+              <TouchableOpacity
+                style={styles.logoutCancelBtn}
+                onPress={() => setConfirmLogout(false)}
+              >
+                <Text style={styles.logoutCancelText}>{t("screens.Parametre.cancel")}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.logoutConfirmBtn} onPress={() => void handleConfirmLogout()}>
+                <Text style={styles.logoutConfirmText}>{t("screens.Parametre.yes")}</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      ) : null}
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
@@ -615,5 +624,66 @@ const styles = StyleSheet.create({
     color: '#E04381',
     fontWeight: '900',
     fontSize: 12,
+  },
+
+  logoutOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    backgroundColor: 'rgba(0,0,0,0.45)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 9999,
+    padding: 24,
+  },
+
+  logoutDialog: {
+    backgroundColor: '#fff',
+    borderRadius: 16,
+    padding: 20,
+    width: '100%',
+    maxWidth: 340,
+  },
+
+  logoutDialogTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: '#222',
+    marginBottom: 8,
+  },
+
+  logoutDialogMessage: {
+    fontSize: 15,
+    color: '#444',
+    lineHeight: 22,
+    marginBottom: 20,
+  },
+
+  logoutDialogActions: {
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    gap: 12,
+  },
+
+  logoutCancelBtn: {
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+  },
+
+  logoutCancelText: {
+    color: '#666',
+    fontWeight: '700',
+    fontSize: 15,
+  },
+
+  logoutConfirmBtn: {
+    backgroundColor: '#E04381',
+    paddingVertical: 10,
+    paddingHorizontal: 16,
+    borderRadius: 10,
+  },
+
+  logoutConfirmText: {
+    color: '#fff',
+    fontWeight: '800',
+    fontSize: 15,
   },
 });

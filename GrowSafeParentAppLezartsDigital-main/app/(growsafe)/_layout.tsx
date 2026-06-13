@@ -166,6 +166,10 @@ export default function TabLayout() {
       <Tabs.Screen name="screen/Subscription" options={{ href: null, headerShown: false, title: "" }} />
       <Tabs.Screen name="screen/AddTask" options={{ href: null, headerShown: false, title: "" }} />
       <Tabs.Screen name="screen/AddGift" options={{ href: null, headerShown: false, title: "" }} />
+      <Tabs.Screen
+        name="screen/AiDashboard"
+        options={{ href: null, headerShown: false, title: "AI Safety" }}
+      />
     </Tabs>
   );
 }

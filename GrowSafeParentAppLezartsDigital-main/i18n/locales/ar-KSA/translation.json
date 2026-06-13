@@ -220,5 +220,42 @@
         "cancelButton": "إلغاء"
       }
     }
+  },
+  "aiDashboard": {
+    "title": "لوحة السلامة بالذكاء الاصطناعي",
+    "childFallback": "طفل",
+    "scoresTitle": "أحدث النتائج",
+    "addictionScore": "مخاطر الإدمان",
+    "wellbeingScore": "الرفاهية الرقمية",
+    "level": "المستوى",
+    "points": "النقاط",
+    "asOf": "اعتباراً من",
+    "trendTitle": "اتجاه 7 أيام",
+    "pendingMissions": "موافقات معلقة",
+    "completedMissions": "سجل المهام",
+    "badges": "الشارات",
+    "rewards": "المكافآت",
+    "interests": "اهتمامات الطفل",
+    "interestsPlaceholder": "مثال: رياضة، قراءة",
+    "saveInterests": "حفظ الاهتمامات",
+    "approve": "موافقة",
+    "reject": "رفض",
+    "noPending": "لا توجد مهام بانتظار الموافقة.",
+    "noCompleted": "لا مهام مكتملة بعد.",
+    "noBadges": "لا شارات بعد.",
+    "noRewards": "لا مكافآت بعد.",
+    "createReward": "إنشاء مكافأة",
+    "rewardTitlePlaceholder": "عنوان المكافأة",
+    "rewardDescPlaceholder": "الوصف",
+    "rewardPointsPlaceholder": "النقاط المطلوبة",
+    "rewardFieldsRequired": "العنوان والنقاط مطلوبان.",
+    "claimed": "مُستَلَمة",
+    "bridgeUnavailable": "جسر PFE غير متاح.",
+    "mappingFailed": "تعذر ربط هذا الطفل بخادم الذكاء الاصطناعي.",
+    "noChildSelected": "اختر طفلاً.",
+    "errorTitle": "خطأ",
+    "successTitle": "نجاح",
+    "actionFailed": "فشلت العملية.",
+    "interestsSaved": "تم تحديث الاهتمامات."
   }
 }

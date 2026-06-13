@@ -1,6 +1,6 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { LinearGradient } from "expo-linear-gradient";
-import { Link, useLocalSearchParams } from "expo-router";
+import { Link, useLocalSearchParams, useRouter } from "expo-router";
 import React, { useEffect, useMemo, useState } from "react";
 import { useTranslation } from "react-i18next";
 import {
@@ -19,6 +19,7 @@ const SELECTED_CHILD_KEY = "selected_child_for_task";
 
 export default function ControllePage() {
   const { t } = useTranslation();
+  const router = useRouter();
   const params = useLocalSearchParams();
 
   const routeChildId = useMemo(() => {
@@ -158,6 +159,24 @@ export default function ControllePage() {
       icon: require("../../../assets/images/gestionIcon.png"),
       href: buildHref("./AddGift"),
     },
+    {
+      id: 7,
+      title: t("aiDashboard.title"),
+      startColor: "rgba(239, 126, 86, 0.55)",
+      endColor: "rgba(255, 255, 255, 0.9)",
+      icon: require("../../../assets/images/gestionIcon.png"),
+      href: null,
+      onPress: () => {
+        if (!child?.idenf) return;
+        router.push({
+          pathname: "/(growsafe)/screen/AiDashboard",
+          params: {
+            idenf: String(child.idenf),
+            childName: child.name,
+          },
+        });
+      },
+    },
   ];
 
   return (
@@ -193,11 +212,11 @@ export default function ControllePage() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={styles.whiteCardScrollContent}
         >
-          {statsCards.map((stat) => (
-            <Link key={stat.id} href={stat.href as any} asChild>
+          {statsCards.map((stat) => {
+            const cardBody = (
               <TouchableOpacity
                 activeOpacity={0.85}
-                onPress={handleRefresh}
+                onPress={stat.onPress ?? handleRefresh}
                 style={styles.statCardTouchable}
               >
                 <LinearGradient
@@ -216,8 +235,18 @@ export default function ControllePage() {
                   <Text style={styles.statTitle}>{stat.title}</Text>
                 </View>
               </TouchableOpacity>
-            </Link>
-          ))}
+            );
+
+            if (stat.href) {
+              return (
+                <Link key={stat.id} href={stat.href as any} asChild>
+                  {cardBody}
+                </Link>
+              );
+            }
+
+            return <View key={stat.id}>{cardBody}</View>;
+          })}
         </ScrollView>
       </View>
     </View>

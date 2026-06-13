@@ -28,6 +28,28 @@ export default function ChildList() {
 
   const controlIcons = [{ id: 5, name: "stats-chart-outline", label: "Stats" }];
 
+  const handleStatsPress = async (child: any) => {
+    try {
+      const payload = {
+        idenf: child.idenf,
+        id: child.idenf,
+        name: child.name,
+        profilePicType: child.profilePicType,
+        raw: child._raw ?? null,
+      };
+      await AsyncStorage.setItem(SELECTED_CHILD_KEY, JSON.stringify(payload));
+      router.push({
+        pathname: "/(growsafe)/screen/AiDashboard",
+        params: {
+          idenf: String(child.idenf),
+          childName: child.name,
+        },
+      });
+    } catch (error) {
+      console.log("Error opening AI dashboard:", error);
+    }
+  };
+
   const handleChildPress = async (child: any) => {
     try {
       const payload = {
@@ -177,6 +199,10 @@ export default function ChildList() {
                     style={Styles.iconButton}
                     onPress={(e: any) => {
                       e.stopPropagation();
+                      if (icon.id === 5) {
+                        void handleStatsPress(child);
+                        return;
+                      }
                       console.log(
                         `${icon.label} icon pressed for ${child.name}`,
                       );

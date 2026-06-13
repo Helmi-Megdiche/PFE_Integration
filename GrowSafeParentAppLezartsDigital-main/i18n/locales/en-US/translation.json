@@ -220,5 +220,42 @@
         "cancelButton": "Cancel"
       }
     }
+  },
+  "aiDashboard": {
+    "title": "AI Safety Dashboard",
+    "childFallback": "Child",
+    "scoresTitle": "Latest scores",
+    "addictionScore": "Addiction Risk",
+    "wellbeingScore": "Digital Wellbeing",
+    "level": "Level",
+    "points": "Points",
+    "asOf": "As of",
+    "trendTitle": "7-day trend",
+    "pendingMissions": "Pending Approvals",
+    "completedMissions": "Mission History",
+    "badges": "Badges",
+    "rewards": "Rewards",
+    "interests": "Child interests",
+    "interestsPlaceholder": "e.g. sports, reading, music",
+    "saveInterests": "Save interests",
+    "approve": "Approve",
+    "reject": "Reject",
+    "noPending": "No missions awaiting approval.",
+    "noCompleted": "No completed missions yet.",
+    "noBadges": "No badges earned yet.",
+    "noRewards": "No rewards created yet.",
+    "createReward": "Create reward",
+    "rewardTitlePlaceholder": "Reward title",
+    "rewardDescPlaceholder": "Description",
+    "rewardPointsPlaceholder": "Points required",
+    "rewardFieldsRequired": "Title and points are required.",
+    "claimed": "Claimed",
+    "bridgeUnavailable": "PFE bridge unavailable. Start the PFE backend on port 3000.",
+    "mappingFailed": "Could not map this child to the AI backend.",
+    "noChildSelected": "Select a child to view AI data.",
+    "errorTitle": "Error",
+    "successTitle": "Success",
+    "actionFailed": "Action failed. Please try again.",
+    "interestsSaved": "Interests updated."
   }
 }

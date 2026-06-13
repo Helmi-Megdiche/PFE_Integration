@@ -220,5 +220,42 @@
         "cancelButton": "Annuler"
       }
     }
+  },
+  "aiDashboard": {
+    "title": "Tableau de bord IA",
+    "childFallback": "Enfant",
+    "scoresTitle": "Derniers scores",
+    "addictionScore": "Risque d'addiction",
+    "wellbeingScore": "Bien-être numérique",
+    "level": "Niveau",
+    "points": "Points",
+    "asOf": "Au",
+    "trendTitle": "Tendance sur 7 jours",
+    "pendingMissions": "Approbations en attente",
+    "completedMissions": "Historique des missions",
+    "badges": "Badges",
+    "rewards": "Récompenses",
+    "interests": "Centres d'intérêt",
+    "interestsPlaceholder": "ex. sport, lecture, musique",
+    "saveInterests": "Enregistrer",
+    "approve": "Approuver",
+    "reject": "Refuser",
+    "noPending": "Aucune mission en attente d'approbation.",
+    "noCompleted": "Aucune mission terminée.",
+    "noBadges": "Aucun badge obtenu.",
+    "noRewards": "Aucune récompense créée.",
+    "createReward": "Créer une récompense",
+    "rewardTitlePlaceholder": "Titre",
+    "rewardDescPlaceholder": "Description",
+    "rewardPointsPlaceholder": "Points requis",
+    "rewardFieldsRequired": "Le titre et les points sont requis.",
+    "claimed": "Réclamée",
+    "bridgeUnavailable": "Pont PFE indisponible. Démarrez le backend PFE sur le port 3000.",
+    "mappingFailed": "Impossible de lier cet enfant au backend IA.",
+    "noChildSelected": "Sélectionnez un enfant.",
+    "errorTitle": "Erreur",
+    "successTitle": "Succès",
+    "actionFailed": "Échec de l'action.",
+    "interestsSaved": "Centres d'intérêt mis à jour."
   }
 }

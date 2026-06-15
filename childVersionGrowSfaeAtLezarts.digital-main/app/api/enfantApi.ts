@@ -15,6 +15,7 @@ export interface CreateEnfantPayload {
 export interface LoginEnfantPayload {
   email: string;
   motpasse: string;
+  ip?: string;
 }
 
 const cleanUniqueCode = (value: any) => {

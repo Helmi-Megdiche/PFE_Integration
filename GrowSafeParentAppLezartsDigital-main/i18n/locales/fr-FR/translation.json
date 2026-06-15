@@ -243,6 +243,27 @@
     "noPending": "Aucune mission en attente d'approbation.",
     "noCompleted": "Aucune mission terminée.",
     "noBadges": "Aucun badge obtenu.",
+    "badgesEarned": "{{earned}} / {{total}} badges obtenus",
+    "badgeEarned": "Obtenu",
+    "badgeLocked": "Verrouillé",
+    "viewAllBadges": "Voir tous les badges",
+    "hideBadges": "Masquer les badges",
+    "badgeCategories": {
+      "point": "Rangs de points",
+      "mission": "Rangs de missions",
+      "age": "Badges d'âge",
+      "special": "Succès spéciaux"
+    },
+    "noScoresYet": "Pas encore de scores IA — ils apparaissent après l'utilisation du pipeline IA par l'enfant.",
+    "interestsHint": "Appuyez pour sélectionner les centres d'intérêt qui guident les missions.",
+    "interestOptions": {
+      "sports": "Sport",
+      "art": "Art & créativité",
+      "reading": "Lecture",
+      "family": "Temps en famille",
+      "brain": "Jeux de réflexion"
+    },
+    "saving": "Enregistrement…",
     "noRewards": "Aucune récompense créée.",
     "createReward": "Créer une récompense",
     "rewardTitlePlaceholder": "Titre",

@@ -1,11 +1,16 @@
 import { useSession } from '@/context/ctx';
 import { getPfeChildId } from '@/lib/childMapping';
+import {
+  normalizePfeInterests,
+  PFE_INTEREST_OPTIONS,
+  type PfeInterest,
+} from '@/lib/pfeInterests';
 import axiosInstance from '@/lib/config';
 import {
   approveMission,
   createReward,
   deleteReward,
-  fetchChildBadges,
+  fetchBadgeCatalog,
   fetchChildInterests,
   fetchChildMissions,
   fetchChildScores,
@@ -25,6 +30,7 @@ import { useTranslation } from 'react-i18next';
 import {
   ActivityIndicator,
   Alert,
+  Modal,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -33,6 +39,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 import NavBar from './NavBar';
 
 interface ChildOption {
@@ -70,7 +77,9 @@ export default function AiDashboard() {
   const [completedMissions, setCompletedMissions] = useState<MissionItem[]>([]);
   const [badges, setBadges] = useState<BadgeItem[]>([]);
   const [rewards, setRewards] = useState<RewardItem[]>([]);
-  const [interestsText, setInterestsText] = useState('');
+  const [selectedInterests, setSelectedInterests] = useState<PfeInterest[]>([]);
+  const [savingInterests, setSavingInterests] = useState(false);
+  const [badgesModalVisible, setBadgesModalVisible] = useState(false);
 
   const [rewardTitle, setRewardTitle] = useState('');
   const [rewardDescription, setRewardDescription] = useState('');
@@ -111,9 +120,9 @@ export default function AiDashboard() {
   }, [parentId, selectedIdenf]);
 
   const loadAiData = useCallback(
-    async (idenf: number) => {
+    async (idenf: number, growsafeToken?: string) => {
       setError(null);
-      const childUuid = await getPfeChildId(idenf);
+      const childUuid = await getPfeChildId(idenf, growsafeToken);
       setPfeChildId(childUuid);
 
       if (!childUuid) {
@@ -122,7 +131,7 @@ export default function AiDashboard() {
         setPendingApproval([]);
         setCompletedMissions([]);
         setBadges([]);
-        setInterestsText('');
+        setSelectedInterests([]);
         setError(t('aiDashboard.mappingFailed'));
         return;
       }
@@ -135,7 +144,7 @@ export default function AiDashboard() {
             pendingApproval: [],
             completed: [],
           })),
-          fetchChildBadges(childUuid).catch(() => ({ badges: [] as BadgeItem[] })),
+          fetchBadgeCatalog(childUuid).catch(() => ({ badges: [] as BadgeItem[] })),
           fetchParentRewards().catch(() => [] as RewardItem[]),
           fetchChildInterests(childUuid).catch(() => [] as string[]),
         ]);
@@ -146,7 +155,7 @@ export default function AiDashboard() {
       setCompletedMissions((missionsRes.completed ?? []).slice(0, 10));
       setBadges(badgesRes.badges ?? []);
       setRewards(rewardsRes);
-      setInterestsText((interestsRes ?? []).join(', '));
+      setSelectedInterests(normalizePfeInterests(interestsRes ?? []));
     },
     [t],
   );
@@ -169,13 +178,14 @@ export default function AiDashboard() {
       return;
     }
 
-    await loadAiData(idenf);
+    await loadAiData(idenf, session?.token);
   }, [
     fetchGrowSafeChildren,
     loadAiData,
     pfeBridgeReady,
     routeIdenf,
     selectedIdenf,
+    session?.token,
     syncPfeBridge,
     t,
   ]);
@@ -197,6 +207,7 @@ export default function AiDashboard() {
       })();
       return () => {
         active = false;
+        setBadgesModalVisible(false);
       };
     }, [refreshAll]),
   );
@@ -212,19 +223,52 @@ export default function AiDashboard() {
 
   const onSelectChild = async (idenf: number) => {
     setSelectedIdenf(idenf);
+    setBadgesModalVisible(false);
     setLoading(true);
     try {
-      await loadAiData(idenf);
+      await loadAiData(idenf, session?.token);
     } finally {
       setLoading(false);
     }
   };
 
+  const toggleInterest = (interest: PfeInterest) => {
+    setSelectedInterests((prev) =>
+      prev.includes(interest)
+        ? prev.filter((item) => item !== interest)
+        : [...prev, interest],
+    );
+  };
+
+  const earnedBadgeCount = useMemo(
+    () => badges.filter((badge) => badge.earned).length,
+    [badges],
+  );
+
+  const badgesByCategory = useMemo(() => {
+    const order = ['point', 'mission', 'age', 'special'] as const;
+    const groups = new Map<string, BadgeItem[]>();
+    for (const category of order) {
+      groups.set(category, []);
+    }
+    for (const badge of badges) {
+      const category = badge.category ?? 'special';
+      const list = groups.get(category) ?? groups.get('special')!;
+      list.push(badge);
+    }
+    return order
+      .map((category) => ({
+        category,
+        items: groups.get(category) ?? [],
+      }))
+      .filter((group) => group.items.length > 0);
+  }, [badges]);
+
   const handleApprove = async (missionId: string) => {
     try {
       await approveMission(missionId);
       if (selectedIdenf) {
-        await loadAiData(selectedIdenf);
+        await loadAiData(selectedIdenf, session?.token);
       }
     } catch (err: any) {
       Alert.alert(t('aiDashboard.errorTitle'), err?.message ?? t('aiDashboard.actionFailed'));
@@ -235,7 +279,7 @@ export default function AiDashboard() {
     try {
       await rejectMission(missionId);
       if (selectedIdenf) {
-        await loadAiData(selectedIdenf);
+        await loadAiData(selectedIdenf, session?.token);
       }
     } catch (err: any) {
       Alert.alert(t('aiDashboard.errorTitle'), err?.message ?? t('aiDashboard.actionFailed'));
@@ -275,15 +319,14 @@ export default function AiDashboard() {
     if (!pfeChildId) {
       return;
     }
-    const interests = interestsText
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
     try {
-      await updateChildInterests(pfeChildId, interests);
+      setSavingInterests(true);
+      await updateChildInterests(pfeChildId, selectedInterests);
       Alert.alert(t('aiDashboard.successTitle'), t('aiDashboard.interestsSaved'));
     } catch (err: any) {
       Alert.alert(t('aiDashboard.errorTitle'), err?.message ?? t('aiDashboard.actionFailed'));
+    } finally {
+      setSavingInterests(false);
     }
   };
 
@@ -291,6 +334,45 @@ export default function AiDashboard() {
     1,
     ...trend.map((s) => Math.max(s.addictionScore ?? 0, s.wellbeingScore ?? 0)),
   );
+
+  const renderBadgeCatalog = () =>
+    badgesByCategory.map((group) => (
+      <View key={group.category} style={styles.badgeCategoryBlock}>
+        <Text style={styles.badgeCategoryTitle}>
+          {t(`aiDashboard.badgeCategories.${group.category}`)}
+        </Text>
+        <View style={styles.badgeGrid}>
+          {group.items.map((badge) => (
+            <View
+              key={badge.id}
+              style={[
+                styles.badgeCard,
+                badge.earned ? styles.badgeCardEarned : styles.badgeCardLocked,
+              ]}
+            >
+              <Text style={styles.badgeIcon}>{badge.icon ?? '🏅'}</Text>
+              <Text style={styles.badgeName}>{badge.name}</Text>
+              <Text style={styles.badgeDesc} numberOfLines={2}>
+                {badge.description}
+              </Text>
+              {badge.pointsAwarded ? (
+                <Text style={styles.badgeBonus}>
+                  +{badge.pointsAwarded} {t('aiDashboard.points')}
+                </Text>
+              ) : null}
+              <Text
+                style={[
+                  styles.badgeStatus,
+                  badge.earned ? styles.badgeStatusEarned : styles.badgeStatusLocked,
+                ]}
+              >
+                {badge.earned ? t('aiDashboard.badgeEarned') : t('aiDashboard.badgeLocked')}
+              </Text>
+            </View>
+          ))}
+        </View>
+      </View>
+    ));
 
   return (
     <View style={styles.container}>
@@ -341,6 +423,13 @@ export default function AiDashboard() {
         ) : null}
 
         {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+        {!loading && !error && !scores ? (
+          <View style={styles.card}>
+            <Text style={styles.cardTitle}>{t('aiDashboard.scoresTitle')}</Text>
+            <Text style={styles.emptyText}>{t('aiDashboard.noScoresYet')}</Text>
+          </View>
+        ) : null}
 
         {!loading && !error && scores ? (
           <View style={styles.card}>
@@ -459,17 +548,38 @@ export default function AiDashboard() {
         {!loading ? (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>{t('aiDashboard.badges')}</Text>
-            {badges.filter((b) => b.earned).length === 0 ? (
+            <Text style={styles.badgeSummary}>
+              {t('aiDashboard.badgesEarned', {
+                earned: earnedBadgeCount,
+                total: badges.length,
+              })}
+            </Text>
+            {badges.length === 0 ? (
               <Text style={styles.emptyText}>{t('aiDashboard.noBadges')}</Text>
             ) : (
-              badges
-                .filter((b) => b.earned)
-                .map((badge) => (
-                  <View key={badge.id} style={styles.badgeItem}>
-                    <Text style={styles.badgeName}>{badge.name}</Text>
-                    <Text style={styles.badgeDesc}>{badge.description}</Text>
+              <>
+                {earnedBadgeCount > 0 ? (
+                  <View style={styles.badgePreviewRow}>
+                    {badges
+                      .filter((badge) => badge.earned)
+                      .slice(0, 5)
+                      .map((badge) => (
+                        <Text key={badge.id} style={styles.badgePreviewIcon}>
+                          {badge.icon ?? '🏅'}
+                        </Text>
+                      ))}
                   </View>
-                ))
+                ) : null}
+
+                <TouchableOpacity
+                  style={styles.secondaryBtn}
+                  onPress={() => setBadgesModalVisible(true)}
+                >
+                  <Ionicons name="ribbon-outline" size={18} color="#EF7E56" />
+                  <Text style={styles.secondaryBtnText}>{t('aiDashboard.viewAllBadges')}</Text>
+                  <Ionicons name="chevron-forward" size={18} color="#EF7E56" />
+                </TouchableOpacity>
+              </>
             )}
           </View>
         ) : null}
@@ -477,15 +587,36 @@ export default function AiDashboard() {
         {!loading ? (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>{t('aiDashboard.interests')}</Text>
-            <TextInput
-              style={styles.input}
-              value={interestsText}
-              onChangeText={setInterestsText}
-              placeholder={t('aiDashboard.interestsPlaceholder')}
-              placeholderTextColor="#999"
-            />
-            <TouchableOpacity style={styles.primaryBtn} onPress={() => void handleSaveInterests()}>
-              <Text style={styles.primaryBtnText}>{t('aiDashboard.saveInterests')}</Text>
+            <Text style={styles.interestsHint}>{t('aiDashboard.interestsHint')}</Text>
+            <View style={styles.interestGrid}>
+              {PFE_INTEREST_OPTIONS.map((interest) => {
+                const active = selectedInterests.includes(interest);
+                return (
+                  <TouchableOpacity
+                    key={interest}
+                    style={[styles.interestChip, active && styles.interestChipActive]}
+                    onPress={() => toggleInterest(interest)}
+                  >
+                    <Text
+                      style={[
+                        styles.interestChipText,
+                        active && styles.interestChipTextActive,
+                      ]}
+                    >
+                      {t(`aiDashboard.interestOptions.${interest}`)}
+                    </Text>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            <TouchableOpacity
+              style={[styles.primaryBtn, savingInterests && styles.primaryBtnDisabled]}
+              onPress={() => void handleSaveInterests()}
+              disabled={savingInterests}
+            >
+              <Text style={styles.primaryBtnText}>
+                {savingInterests ? t('aiDashboard.saving') : t('aiDashboard.saveInterests')}
+              </Text>
             </TouchableOpacity>
           </View>
         ) : null}
@@ -543,6 +674,41 @@ export default function AiDashboard() {
           </View>
         ) : null}
       </ScrollView>
+
+      <Modal
+        visible={badgesModalVisible}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setBadgesModalVisible(false)}
+      >
+        <SafeAreaView style={styles.modalContainer} edges={['top', 'bottom']}>
+          <View style={styles.modalHeader}>
+            <Text style={styles.modalTitle}>{t('aiDashboard.badges')}</Text>
+            <TouchableOpacity
+              style={styles.modalCloseBtn}
+              onPress={() => setBadgesModalVisible(false)}
+            >
+              <Ionicons name="close" size={24} color="#EF7E56" />
+            </TouchableOpacity>
+          </View>
+          <Text style={styles.modalSubtitle}>
+            {t('aiDashboard.badgesEarned', {
+              earned: earnedBadgeCount,
+              total: badges.length,
+            })}
+          </Text>
+          <ScrollView
+            style={styles.modalScroll}
+            contentContainerStyle={styles.modalScrollContent}
+          >
+            {badges.length === 0 ? (
+              <Text style={styles.emptyText}>{t('aiDashboard.noBadges')}</Text>
+            ) : (
+              renderBadgeCatalog()
+            )}
+          </ScrollView>
+        </SafeAreaView>
+      </Modal>
     </View>
   );
 }
@@ -633,8 +799,80 @@ const styles = StyleSheet.create({
     borderBottomColor: '#EEE',
   },
   badgeItem: { marginBottom: 8 },
-  badgeName: { fontWeight: '700', color: '#333' },
-  badgeDesc: { fontSize: 12, color: '#666' },
+  badgeSummary: { fontSize: 13, color: '#666', marginBottom: 12 },
+  badgePreviewRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 8,
+    marginBottom: 12,
+  },
+  badgePreviewIcon: { fontSize: 28 },
+  secondaryBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    borderWidth: 1,
+    borderColor: '#EF7E56',
+    borderRadius: 10,
+    paddingVertical: 11,
+    paddingHorizontal: 14,
+    backgroundColor: '#FFF8F5',
+    marginTop: 4,
+  },
+  secondaryBtnText: { color: '#EF7E56', fontWeight: '700', fontSize: 14 },
+  modalContainer: { flex: 1, backgroundColor: '#FAFAFA' },
+  modalHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: 16,
+    paddingTop: 8,
+    paddingBottom: 4,
+  },
+  modalTitle: { fontSize: 22, fontWeight: '800', color: '#EF7E56' },
+  modalCloseBtn: { padding: 4 },
+  modalSubtitle: {
+    fontSize: 13,
+    color: '#666',
+    paddingHorizontal: 16,
+    marginBottom: 12,
+  },
+  modalScroll: { flex: 1 },
+  modalScrollContent: { paddingHorizontal: 16, paddingBottom: 24 },
+  badgeCategoryBlock: { marginBottom: 14 },
+  badgeCategoryTitle: { fontSize: 14, fontWeight: '700', color: '#555', marginBottom: 8 },
+  badgeGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
+  badgeCard: {
+    width: '47%',
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#E5E5E5',
+  },
+  badgeCardEarned: { borderColor: '#27AE60', backgroundColor: '#F6FFF8' },
+  badgeCardLocked: { opacity: 0.75 },
+  badgeIcon: { fontSize: 26, textAlign: 'center', marginBottom: 6 },
+  badgeName: { fontWeight: '700', color: '#333', textAlign: 'center' },
+  badgeDesc: { fontSize: 11, color: '#666', marginTop: 4, textAlign: 'center' },
+  badgeBonus: { fontSize: 11, color: '#EF7E56', marginTop: 6, textAlign: 'center', fontWeight: '600' },
+  badgeStatus: { fontSize: 11, marginTop: 8, textAlign: 'center', fontWeight: '700' },
+  badgeStatusEarned: { color: '#27AE60' },
+  badgeStatusLocked: { color: '#999' },
+  interestsHint: { fontSize: 13, color: '#666', marginBottom: 12 },
+  interestGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginBottom: 12 },
+  interestChip: {
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    borderRadius: 20,
+    backgroundColor: '#F2F2F2',
+    borderWidth: 1,
+    borderColor: '#E8E8E8',
+  },
+  interestChipActive: { backgroundColor: '#EF7E56', borderColor: '#EF7E56' },
+  interestChipText: { color: '#333', fontWeight: '600', fontSize: 13 },
+  interestChipTextActive: { color: '#fff' },
   input: {
     backgroundColor: '#fff',
     borderWidth: 1,
@@ -652,6 +890,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 12,
   },
+  primaryBtnDisabled: { opacity: 0.6 },
   primaryBtnText: { color: '#fff', fontWeight: '800' },
   rewardItem: {
     flexDirection: 'row',

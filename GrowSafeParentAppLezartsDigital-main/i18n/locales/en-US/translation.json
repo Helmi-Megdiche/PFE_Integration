@@ -243,6 +243,27 @@
     "noPending": "No missions awaiting approval.",
     "noCompleted": "No completed missions yet.",
     "noBadges": "No badges earned yet.",
+    "badgesEarned": "{{earned}} / {{total}} badges earned",
+    "badgeEarned": "Earned",
+    "badgeLocked": "Locked",
+    "viewAllBadges": "View all badges",
+    "hideBadges": "Hide badges",
+    "badgeCategories": {
+      "point": "Points ranks",
+      "mission": "Mission ranks",
+      "age": "Age badges",
+      "special": "Special achievements"
+    },
+    "noScoresYet": "No AI scores yet — scores appear after the child uses the AI pipeline.",
+    "interestsHint": "Tap to select interests that guide mission suggestions.",
+    "interestOptions": {
+      "sports": "Sports",
+      "art": "Art & creativity",
+      "reading": "Reading",
+      "family": "Family time",
+      "brain": "Brain games"
+    },
+    "saving": "Saving…",
     "noRewards": "No rewards created yet.",
     "createReward": "Create reward",
     "rewardTitlePlaceholder": "Reward title",

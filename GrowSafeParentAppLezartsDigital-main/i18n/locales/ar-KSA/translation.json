@@ -243,6 +243,27 @@
     "noPending": "لا توجد مهام بانتظار الموافقة.",
     "noCompleted": "لا مهام مكتملة بعد.",
     "noBadges": "لا شارات بعد.",
+    "badgesEarned": "{{earned}} / {{total}} شارة مكتسبة",
+    "badgeEarned": "مكتسبة",
+    "badgeLocked": "مقفلة",
+    "viewAllBadges": "عرض كل الشارات",
+    "hideBadges": "إخفاء الشارات",
+    "badgeCategories": {
+      "point": "رتب النقاط",
+      "mission": "رتب المهام",
+      "age": "شارات العمر",
+      "special": "إنجازات خاصة"
+    },
+    "noScoresYet": "لا توجد درجات ذكاء اصطناعي بعد — تظهر بعد استخدام الطفل لخط الأنابيب.",
+    "interestsHint": "اضغط لاختيار الاهتمامات التي توجه اقتراحات المهام.",
+    "interestOptions": {
+      "sports": "رياضة",
+      "art": "فن وإبداع",
+      "reading": "قراءة",
+      "family": "وقت العائلة",
+      "brain": "ألعاب ذهنية"
+    },
+    "saving": "جاري الحفظ…",
     "noRewards": "لا مكافآت بعد.",
     "createReward": "إنشاء مكافأة",
     "rewardTitlePlaceholder": "عنوان المكافأة",

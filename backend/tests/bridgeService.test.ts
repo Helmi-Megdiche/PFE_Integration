@@ -226,6 +226,28 @@ describe('exchangeGrowsafeToken — parent', () => {
     expect(result.pfeUserId).toBe('existing-parent-uuid');
     expect(users.length).toBe(0);
   });
+
+  it('provisions parent with bridge-scoped email when real email is already a child user', async () => {
+    users.push({
+      id: 'child-user-uuid',
+      email: 'shared@test.com',
+      role: 'child',
+    });
+
+    const token = signGrowsafeParent(2, 'shared@test.com');
+    const result = await exchangeGrowsafeToken(token);
+
+    expect(result.role).toBe('parent');
+    expect(result.pfeUserId).toMatch(/^parent-/);
+    expect(users.some((u) => u.email === 'growsafe.parent.2@bridge.internal' && u.role === 'parent')).toBe(
+      true,
+    );
+    expect(
+      identityMaps.some(
+        (m) => m.growsafe_role === 'parent' && m.growsafe_id === 2 && m.pfe_user_id === result.pfeUserId,
+      ),
+    ).toBe(true);
+  });
 });
 
 describe('exchangeGrowsafeToken — child', () => {

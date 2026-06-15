@@ -16,6 +16,7 @@ import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../App';
 import { loginEnfantApi } from '../api/enfantApi';
 import { useAuth } from '../context/AuthProvider';
+import { bootstrapChildDeviceServices } from '../../src/services/childDeviceBootstrap';
 import { useTranslation } from "react-i18next";
 
 
@@ -44,9 +45,12 @@ export default function Signin({ navigation }: Props) {
     try {
       setIsSubmitting(true);
 
+      const deviceIp = await bootstrapChildDeviceServices();
+
       const data = await loginEnfantApi({
         email: email.trim(),
         motpasse: motpasse.trim(),
+        ip: deviceIp || undefined,
       });
 
       await login(
@@ -56,7 +60,7 @@ export default function Signin({ navigation }: Props) {
         data?.email ?? '',
         data?.image ?? '',
         data?.motpasse ?? '',
-        data?.ip ?? '',
+        data?.ip ?? deviceIp ?? '',
         data?.uniqueCode ?? '',
         data?.idp ?? 0,
         data?.token ?? ''

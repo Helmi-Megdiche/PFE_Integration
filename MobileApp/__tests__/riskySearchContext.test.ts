@@ -56,9 +56,20 @@ describe('riskySearchContext', () => {
     expect(result.matchedKeywords).toContain('gore');
   });
 
-  it('caps Mode IA SERP when body has porn keywords but search box does not', () => {
+  it('flags Pornhub on Mode IA Google SERP (adult site in results, not just filter UI)', () => {
     const text =
-      '14:00 google.com/sear Mode IA Tous Images youporn porno streaming titles';
+      '. A + eo google.com/sea Mode IA Tous Images PH Pornhub https://www.pornhub.com Free Porn';
+    expect(isFilteredSearchResultsContext(text.toLowerCase())).toBe(true);
+    expect(shouldCapFilteredSearchResults(text, 0)).toBe(false);
+    const result = keywordFilter(text);
+    expect(result.riskFlag).toBe(true);
+    expect(result.category).toBe('adult');
+    expect(result.matchedKeywords.some((k) => k.includes('pornhub'))).toBe(true);
+  });
+
+  it('caps Mode IA SERP when body has generic porn words but no adult site brand', () => {
+    const text =
+      '14:00 google.com/sear Mode IA Tous Images adult streaming titles explicit videos';
     expect(isFilteredSearchResultsContext(text.toLowerCase())).toBe(true);
     expect(hasExplicitSearchBoxQuery(text)).toBe(false);
     expect(shouldCapFilteredSearchResults(text, 4)).toBe(true);

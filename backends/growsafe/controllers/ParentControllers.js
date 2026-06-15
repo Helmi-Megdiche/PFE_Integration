@@ -8,10 +8,31 @@ const bcrypt = require("bcrypt");
 const sendEmail = require("../utils/emailService");
 const Enfant =require("../models/Enfant");
 const axios = require("axios");
+const {
+  logChildProxyStart,
+  logChildProxySuccess,
+  logChildProxyFailure,
+} = require("../utils/childProxyDebug");
+const {
+  isUsableChildLanIp,
+  invalidChildIpMessage,
+} = require("../utils/childIp");
 const Chance = require("../models/Chance");
 const ParentOffre = require("../models/ParentOffre");
 const Offre = require("../models/Offre");
 const Payment = require("../models/Payment");
+
+function respondInvalidChildIp(res, action, idenf, childIp, startedAt) {
+  logChildProxyFailure(action, {
+    idenf,
+    childIp: childIp || "(missing)",
+    url: null,
+    ms: Date.now() - startedAt,
+    error: { message: "Invalid or missing child LAN IP" },
+  });
+  return res.status(400).json(invalidChildIpMessage(idenf, childIp));
+}
+
 // Helper function to save base64 image
 const saveBase64Image = (base64String, folder = "uploads") => {
   if (!base64String) return null;
@@ -516,8 +537,13 @@ exports.linkEnfantToParent = async (req, res) => {
 
 // function get location 
 exports.getLocation = async (req, res) => {
+  const startedAt = Date.now();
+  let childIp;
+  let childUrl;
+  let idenf;
+
   try {
-    const { idenf } = req.params;
+    idenf = req.params.idenf;
 
     const enfant = await Enfant.findByPk(idenf);
 
@@ -525,13 +551,16 @@ exports.getLocation = async (req, res) => {
       return res.status(404).json({ error: "Enfant non trouvé" });
     }
 
-    const childIp = enfant.ip;
+    childIp = enfant.ip;
 
-    if (!childIp) {
-      return res.status(400).json({ error: "IP enfant introuvable" });
+    if (!isUsableChildLanIp(childIp)) {
+      return respondInvalidChildIp(res, "getLocation", idenf, childIp, startedAt);
     }
 
-    const response = await axios.get(`http://${childIp}:8888/api/location`, {
+    childUrl = `http://${childIp}:8888/api/location`;
+    logChildProxyStart("getLocation", { idenf, childIp, url: childUrl });
+
+    const response = await axios.get(childUrl, {
       headers: {
         "Content-Type": "application/json",
       },
@@ -540,6 +569,16 @@ exports.getLocation = async (req, res) => {
 
     const androidData = response.data || {};
     const location = androidData.location || {};
+
+    logChildProxySuccess("getLocation", {
+      idenf,
+      childIp,
+      url: childUrl,
+      ms: Date.now() - startedAt,
+      extra: {
+        hasLocation: location.latitude != null && location.longitude != null,
+      },
+    });
 
     const imageUrl = enfant.image
       ? `${req.protocol}://${req.get("host")}/uploads/${enfant.image}`
@@ -569,6 +608,13 @@ exports.getLocation = async (req, res) => {
       api: androidData.api || {},
     });
   } catch (error) {
+    logChildProxyFailure("getLocation", {
+      idenf,
+      childIp,
+      url: childUrl,
+      ms: Date.now() - startedAt,
+      error,
+    });
     console.error("Error getting location:", error?.message || error);
 
     if (error.response) {
@@ -597,8 +643,13 @@ exports.getLocation = async (req, res) => {
 //function for get TimeTracker 
 //function for get TimeTracker 
 exports.getTimeManagment = async (req, res) => {
+  const startedAt = Date.now();
+  let childIp;
+  let childUrl;
+  let idenf;
+
   try {
-    const { idenf } = req.params;
+    idenf = req.params.idenf;
 
     const enfant = await Enfant.findByPk(idenf);
 
@@ -606,14 +657,14 @@ exports.getTimeManagment = async (req, res) => {
       return res.status(404).json({ error: "Enfant non trouvé" });
     }
 
-    const childIp = enfant.ip;
+    childIp = enfant.ip;
 
-    if (!childIp) {
-      return res.status(400).json({ error: "IP enfant introuvable" });
+    if (!isUsableChildLanIp(childIp)) {
+      return respondInvalidChildIp(res, "getTimeManagment", idenf, childIp, startedAt);
     }
 
-    const childUrl = `http://${childIp}:8080/api/apps-usage`;
-    console.log("Calling child time API:", childUrl);
+    childUrl = `http://${childIp}:8080/api/apps-usage`;
+    logChildProxyStart("getTimeManagment", { idenf, childIp, url: childUrl });
 
     const response = await axios.get(childUrl, {
       headers: {
@@ -624,6 +675,14 @@ exports.getTimeManagment = async (req, res) => {
 
     const androidData = response.data || {};
     const data = Array.isArray(androidData.data) ? androidData.data : [];
+
+    logChildProxySuccess("getTimeManagment", {
+      idenf,
+      childIp,
+      url: childUrl,
+      ms: Date.now() - startedAt,
+      extra: { appCount: data.length },
+    });
 
     return res.status(200).json({
       success: true,
@@ -644,6 +703,13 @@ exports.getTimeManagment = async (req, res) => {
       })),
     });
   } catch (error) {
+    logChildProxyFailure("getTimeManagment", {
+      idenf,
+      childIp,
+      url: childUrl,
+      ms: Date.now() - startedAt,
+      error,
+    });
     console.error("Error getting time management:", error?.message || error);
 
     if (error.code === "ECONNABORTED") {
@@ -710,7 +776,7 @@ exports.getAllChildrenLocations = async (req, res) => {
           ? `${req.protocol}://${req.get("host")}/uploads/${enfant.image}`
           : null;
 
-        if (!enfant.ip) {
+        if (!isUsableChildLanIp(enfant.ip)) {
           return {
             child: {
               idenf: enfant.idenf,
@@ -733,7 +799,7 @@ exports.getAllChildrenLocations = async (req, res) => {
             },
             api: {},
             reachable: false,
-            error: "IP enfant introuvable",
+            error: invalidChildIpMessage(enfant.idenf, enfant.ip).details,
           };
         }
 
@@ -828,8 +894,13 @@ exports.getAllChildrenLocations = async (req, res) => {
 //get block app 
 // get all launchable apps from child device
 exports.getEnfantApps = async (req, res) => {
+  const startedAt = Date.now();
+  let childIp;
+  let childUrl;
+  let idenf;
+
   try {
-    const { idenf } = req.params;
+    idenf = req.params.idenf;
 
     const enfant = await Enfant.findByPk(idenf);
 
@@ -837,14 +908,14 @@ exports.getEnfantApps = async (req, res) => {
       return res.status(404).json({ error: "Enfant non trouvé" });
     }
 
-    const childIp = enfant.ip;
+    childIp = enfant.ip;
 
-    if (!childIp) {
-      return res.status(400).json({ error: "IP enfant introuvable" });
+    if (!isUsableChildLanIp(childIp)) {
+      return respondInvalidChildIp(res, "getEnfantApps", idenf, childIp, startedAt);
     }
 
-    const childUrl = `http://${childIp}:8787/api/apps`;
-    console.log("Calling child apps API:", childUrl);
+    childUrl = `http://${childIp}:8787/api/apps`;
+    logChildProxyStart("getEnfantApps", { idenf, childIp, url: childUrl });
 
     const response = await axios.get(childUrl, {
       headers: {
@@ -855,6 +926,14 @@ exports.getEnfantApps = async (req, res) => {
 
     const androidData = response.data || {};
     const items = Array.isArray(androidData.items) ? androidData.items : [];
+
+    logChildProxySuccess("getEnfantApps", {
+      idenf,
+      childIp,
+      url: childUrl,
+      ms: Date.now() - startedAt,
+      extra: { appCount: items.length },
+    });
 
     return res.status(200).json({
       success: true,
@@ -874,6 +953,13 @@ exports.getEnfantApps = async (req, res) => {
       })),
     });
   } catch (error) {
+    logChildProxyFailure("getEnfantApps", {
+      idenf,
+      childIp,
+      url: childUrl,
+      ms: Date.now() - startedAt,
+      error,
+    });
     console.error("Error getting child apps:", error?.message || error);
 
     if (error.code === "ECONNABORTED") {
@@ -905,6 +991,7 @@ exports.getEnfantApps = async (req, res) => {
 };
 // block one app or many apps
 exports.lockEnfantApps = async (req, res) => {
+  const startedAt = Date.now();
   try {
     const { idenf } = req.params;
     const { packageName, packageNames } = req.body;
@@ -917,8 +1004,8 @@ exports.lockEnfantApps = async (req, res) => {
 
     const childIp = enfant.ip;
 
-    if (!childIp) {
-      return res.status(400).json({ error: "IP enfant introuvable" });
+    if (!isUsableChildLanIp(childIp)) {
+      return respondInvalidChildIp(res, "lockEnfantApps", idenf, childIp, startedAt);
     }
 
     const payload = {};
@@ -986,6 +1073,7 @@ exports.lockEnfantApps = async (req, res) => {
 
 // unblock one app or many apps
 exports.unlockEnfantApps = async (req, res) => {
+  const startedAt = Date.now();
   try {
     const { idenf } = req.params;
     const { packageName, packageNames } = req.body;
@@ -998,8 +1086,8 @@ exports.unlockEnfantApps = async (req, res) => {
 
     const childIp = enfant.ip;
 
-    if (!childIp) {
-      return res.status(400).json({ error: "IP enfant introuvable" });
+    if (!isUsableChildLanIp(childIp)) {
+      return respondInvalidChildIp(res, "unlockEnfantApps", idenf, childIp, startedAt);
     }
 
     const payload = {};
@@ -1067,6 +1155,7 @@ exports.unlockEnfantApps = async (req, res) => {
 
 // unblock all apps
 exports.unlockAllEnfantApps = async (req, res) => {
+  const startedAt = Date.now();
   try {
     const { idenf } = req.params;
 
@@ -1078,8 +1167,8 @@ exports.unlockAllEnfantApps = async (req, res) => {
 
     const childIp = enfant.ip;
 
-    if (!childIp) {
-      return res.status(400).json({ error: "IP enfant introuvable" });
+    if (!isUsableChildLanIp(childIp)) {
+      return respondInvalidChildIp(res, "unlockAllEnfantApps", idenf, childIp, startedAt);
     }
 
     const childUrl = `http://${childIp}:8787/api/unblock-all`;
@@ -1134,6 +1223,7 @@ exports.unlockAllEnfantApps = async (req, res) => {
 
 // get blocked apps only
 exports.getBlockedEnfantApps = async (req, res) => {
+  const startedAt = Date.now();
   try {
     const { idenf } = req.params;
 
@@ -1145,8 +1235,8 @@ exports.getBlockedEnfantApps = async (req, res) => {
 
     const childIp = enfant.ip;
 
-    if (!childIp) {
-      return res.status(400).json({ error: "IP enfant introuvable" });
+    if (!isUsableChildLanIp(childIp)) {
+      return respondInvalidChildIp(res, "getBlockedEnfantApps", idenf, childIp, startedAt);
     }
 
     const childUrl = `http://${childIp}:8787/api/blocked-apps`;

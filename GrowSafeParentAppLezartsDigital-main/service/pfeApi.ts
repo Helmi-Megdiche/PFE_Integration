@@ -28,6 +28,10 @@ export interface BadgeItem {
   category?: string;
   earned?: boolean;
   earnedAt?: string | null;
+  requirementType?: string | null;
+  requirementValue?: number | null;
+  requirementConfig?: Record<string, unknown> | null;
+  pointsAwarded?: number;
 }
 
 export interface RewardItem {
@@ -84,6 +88,14 @@ export async function fetchChildBadges(childId: string) {
   const res = await pfeAxios.get<{ childId: string; badges: BadgeItem[] }>(
     `/badges/child/${childId}`,
   );
+  return res.data;
+}
+
+/** Full badge catalog with earned/locked status (used by AI dashboard). */
+export async function fetchBadgeCatalog(childId: string) {
+  const res = await pfeAxios.get<{ badges: BadgeItem[] }>('/badges', {
+    params: { childId },
+  });
   return res.data;
 }
 

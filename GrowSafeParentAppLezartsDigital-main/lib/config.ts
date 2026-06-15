@@ -1,6 +1,11 @@
 import axios from "axios";
 import Constants from "expo-constants";
 import { Platform } from "react-native";
+import {
+  childProxyDebugHint,
+  classifyGrowSafeRoute,
+  debugLog,
+} from "./debugLog";
 import { getToken } from "./TokenManager";
 
 const API_HOST = process.env.EXPO_PUBLIC_API_HOST || "10.184.65.181";
@@ -52,9 +57,15 @@ const isPublicEndpoint = (url?: string, method?: string) => {
 };
 
 axiosInstance.interceptors.request.use(async (config) => {
-  if (__DEV__) {
-    console.log("[API] request:", config.method?.toUpperCase(), config.baseURL, config.url);
-  }
+  const routeKind = classifyGrowSafeRoute(config.url);
+  config.metadata = { ...(config.metadata ?? {}), startedAt: Date.now(), routeKind };
+
+  debugLog.api("request", {
+    method: config.method?.toUpperCase(),
+    url: `${config.baseURL ?? ""}${config.url ?? ""}`,
+    routeKind,
+    childProxy: routeKind.startsWith("child-proxy"),
+  });
 
   const isPublic = isPublicEndpoint(config.url, config.method);
 
@@ -79,21 +90,46 @@ const isExpectedNotFound = (url?: string, status?: number) => {
 };
 
 axiosInstance.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const startedAt = response.config.metadata?.startedAt as number | undefined;
+    const routeKind =
+      (response.config.metadata?.routeKind as string | undefined) ??
+      classifyGrowSafeRoute(response.config.url);
+    const ms = startedAt ? Date.now() - startedAt : undefined;
+
+    debugLog.api("response ok", {
+      method: response.config.method?.toUpperCase(),
+      url: response.config.url,
+      status: response.status,
+      routeKind,
+      ms,
+    });
+
+    return response;
+  },
   (error) => {
-    if (
-      __DEV__ &&
-      !isExpectedNotFound(error?.config?.url, error?.response?.status)
-    ) {
-      console.error(
-        "[API] error:",
-        error?.config?.baseURL,
-        error?.config?.url,
-        error?.message,
-        error?.response?.status,
-        error?.response?.data,
-      );
+    const startedAt = error?.config?.metadata?.startedAt as number | undefined;
+    const routeKind =
+      (error?.config?.metadata?.routeKind as string | undefined) ??
+      classifyGrowSafeRoute(error?.config?.url);
+    const ms = startedAt ? Date.now() - startedAt : undefined;
+    const status = error?.response?.status;
+    const details = error?.response?.data;
+    const hint = childProxyDebugHint(routeKind, status, details);
+
+    if (!isExpectedNotFound(error?.config?.url, status)) {
+      debugLog.apiError("request failed", {
+        method: error?.config?.method?.toUpperCase(),
+        url: `${error?.config?.baseURL ?? ""}${error?.config?.url ?? ""}`,
+        status,
+        routeKind,
+        ms,
+        message: error?.message,
+        details,
+        hint,
+      });
     }
+
     return Promise.reject(error);
   },
 );

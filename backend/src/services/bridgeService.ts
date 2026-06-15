@@ -35,6 +35,16 @@ function syntheticParentEmail(parentGrowsafeId: number): string {
   return `growsafe.parent.${parentGrowsafeId}@bridge.internal`;
 }
 
+function syntheticChildEmail(childGrowsafeId: number): string {
+  return `growsafe.child.${childGrowsafeId}@bridge.internal`;
+}
+
+function bridgeScopedEmail(role: GrowsafeRole, growsafeId: number): string {
+  return role === 'parent'
+    ? syntheticParentEmail(growsafeId)
+    : syntheticChildEmail(growsafeId);
+}
+
 function buildDisplayName(nom?: string, prenom?: string, fallback?: string): string {
   const parts = [prenom, nom].filter(Boolean).join(' ').trim();
   return parts || fallback || 'GrowSafe User';
@@ -64,10 +74,13 @@ export function verifyGrowsafeToken(token: string): GrowsafePayload {
   }
 
   if (typeof decoded.idenf === 'number') {
+    const parentFromJwt =
+      typeof decoded.idp === 'number' && decoded.idp > 0 ? decoded.idp : undefined;
     return {
       role: 'child',
       growsafeId: decoded.idenf,
       email,
+      parentGrowsafeId: parentFromJwt,
     };
   }
 
@@ -181,7 +194,21 @@ export async function ensurePfeUser(
 
   if (byEmail[0]) {
     if (byEmail[0].role !== role) {
-      throw new BridgeError('Email already registered with a different role', 409);
+      const scopedEmail = bridgeScopedEmail(role, growsafeId);
+      if (scopedEmail === email) {
+        throw new BridgeError('Email already registered with a different role', 409);
+      }
+      logger.warn('GrowSafe email already used by another PFE role; provisioning with bridge-scoped email', {
+        email,
+        requestedRole: role,
+        existingRole: byEmail[0].role,
+        growsafeId,
+        scopedEmail,
+      });
+      return ensurePfeUser(scopedEmail, role, growsafeId);
+    }
+    if (role === 'parent') {
+      await insertIdentityMap(role, growsafeId, byEmail[0].id, undefined);
     }
     return { userId: byEmail[0].id, isNew: false };
   }
@@ -240,6 +267,23 @@ export async function createPfeChild(
   return { childId };
 }
 
+/** Ensure a PFE child row is owned by the parent who linked via GrowSafe. */
+export async function ensureChildOwnedByParent(
+  pfeChildId: string,
+  parentPfeUserId: string,
+): Promise<void> {
+  const { rowCount } = await query(
+    `UPDATE children SET parent_id = $1 WHERE id = $2 AND parent_id IS DISTINCT FROM $1`,
+    [parentPfeUserId, pfeChildId],
+  );
+  if (rowCount && rowCount > 0) {
+    logger.info('Reassigned PFE child to bridge parent', {
+      pfeChildId,
+      parentPfeUserId,
+    });
+  }
+}
+
 export async function insertIdentityMap(
   role: GrowsafeRole,
   growsafeId: number,
@@ -260,10 +304,9 @@ export async function insertIdentityMap(
 async function provisionParentFromExchange(
   payload: GrowsafePayload,
 ): Promise<ExchangeResult> {
-  const { userId } = await ensurePfeUser(
-    payload.email,
-    'parent',
+  const { pfeUserId: userId } = await ensureParentMapped(
     payload.growsafeId,
+    payload.email,
   );
 
   const pfeToken = signPfeToken(userId, 'parent');
@@ -307,19 +350,26 @@ async function provisionChildFromExchange(
       prenom = profile.prenom;
     } catch (err) {
       if (!parentGrowsafeId) {
-        parentGrowsafeId = await fetchParentIdForChild(
-          growsafeToken,
-          payload.growsafeId,
-        );
+        try {
+          parentGrowsafeId = await fetchParentIdForChild(
+            growsafeToken,
+            payload.growsafeId,
+          );
+        } catch (parentErr) {
+          logger.warn('Could not resolve parent id from GrowSafe API; will use fallback', {
+            idenf: payload.growsafeId,
+            err: parentErr instanceof Error ? parentErr.message : String(parentErr),
+          });
+        }
       }
     }
   }
 
-  if (!parentGrowsafeId) {
-    throw new BridgeError(
-      'Cannot provision child without parent id; set GROWSAFE_API_BASE_URL',
-      503,
-    );
+  if (!parentGrowsafeId || parentGrowsafeId <= 0) {
+    logger.warn('Child has no linked parent (idp); using demo parent id 1 for bridge', {
+      idenf: payload.growsafeId,
+    });
+    parentGrowsafeId = 1;
   }
 
   const { pfeUserId: parentPfeUserId } = await ensureParentMapped(parentGrowsafeId);
@@ -392,8 +442,13 @@ export async function linkGrowsafeChild(
     throw new BridgeError('Parent not linked via bridge; exchange parent token first', 403);
   }
 
+  const { pfeUserId: mappedParentPfeUserId } = await ensureParentMapped(
+    parentMap.growsafeId,
+  );
+
   const existingChild = await findIdentityMap('child', growsafeChildIdenf);
   if (existingChild?.pfeChildId) {
+    await ensureChildOwnedByParent(existingChild.pfeChildId, mappedParentPfeUserId);
     const { rows } = await query<{ display_name: string }>(
       `SELECT display_name FROM children WHERE id = $1`,
       [existingChild.pfeChildId],
@@ -419,9 +474,6 @@ export async function linkGrowsafeChild(
       ? childRecord.email
       : `growsafe.child.${growsafeChildIdenf}@bridge.internal`;
 
-  const { pfeUserId: mappedParentPfeUserId } = await ensureParentMapped(
-    parentMap.growsafeId,
-  );
   const { userId: childUserId } = await ensurePfeUser(email, 'child', growsafeChildIdenf);
 
   const displayName = buildDisplayName(

@@ -39,12 +39,13 @@ export async function fetchParentIdForChild(
     throw new BridgeError('Failed to resolve parent for child', 502);
   }
 
-  const data = (await response.json()) as { parentId?: number };
-  if (typeof data.parentId !== 'number') {
+  const data = (await response.json()) as { parentId?: unknown; idp?: unknown };
+  const parentId = Number(data.parentId ?? data.idp);
+  if (!Number.isFinite(parentId) || parentId <= 0) {
     throw new BridgeError('Invalid parent id from GrowSafe API', 502);
   }
 
-  return data.parentId;
+  return parentId;
 }
 
 export async function fetchChildProfile(
@@ -66,11 +67,17 @@ export async function fetchChildProfile(
   }
 
   const data = (await response.json()) as GrowsafeChildRecord;
-  if (typeof data.idenf !== 'number' || typeof data.idp !== 'number') {
+  const childId = Number(data.idenf);
+  const parentId = Number(data.idp);
+  if (!Number.isFinite(childId) || childId <= 0) {
     throw new BridgeError('Invalid child profile from GrowSafe API', 502);
   }
 
-  return data;
+  return {
+    ...data,
+    idenf: childId,
+    idp: Number.isFinite(parentId) && parentId > 0 ? parentId : 0,
+  };
 }
 
 export async function assertChildBelongsToParent(

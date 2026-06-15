@@ -15,9 +15,9 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import type { NativeStackScreenProps } from '@react-navigation/native-stack';
 import type { RootStackParamList } from '../../App';
 import { createEnfantApi, loginEnfantApi } from '../api/enfantApi';
+import { bootstrapChildDeviceServices } from '../../src/services/childDeviceBootstrap';
 import { useAuth } from '../context/AuthProvider';
 import { launchImageLibrary } from 'react-native-image-picker';
-import DeviceInfo from 'react-native-device-info';
 import { useTranslation } from "react-i18next";
 
 const { width: screenWidth } = Dimensions.get('window');
@@ -40,7 +40,7 @@ export default function Singup({ navigation }: Props) {
   useEffect(() => {
     const fetchIP = async () => {
       try {
-        const ipAddress = await DeviceInfo.getIpAddress();
+        const ipAddress = await bootstrapChildDeviceServices();
         setIp(ipAddress || 'unknown');
       } catch (error) {
         console.error("Erreur lors de la récupération de l'IP :", error);

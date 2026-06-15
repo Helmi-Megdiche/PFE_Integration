@@ -4,6 +4,12 @@ import { setupAuthenticatedApi } from '../../src/auth/setupApiClient';
 import { tokenStorage } from '../../src/auth/tokenStorage';
 import { getApiBaseUrl } from '../../src/config/apiConfig';
 import { exchangeBridgeToken } from '../../src/services/bridgeClient';
+import {
+  attachChildIpSync,
+  bootstrapChildDeviceServices,
+  detachChildIpSync,
+  syncChildIpWithBackend,
+} from '../../src/services/childDeviceBootstrap';
 
 interface User {
   idenf: number;
@@ -122,6 +128,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     const loadUser = async () => {
       try {
+        await bootstrapChildDeviceServices();
         const storedUser = await AsyncStorage.getItem('user');
 
         if (storedUser) {
@@ -130,6 +137,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
           setUser(normalizedUser);
           await AsyncStorage.setItem('user', JSON.stringify(normalizedUser));
+
+          if (normalizedUser.idenf && normalizedUser.token) {
+            void syncChildIpWithBackend(
+              normalizedUser.idenf,
+              normalizedUser.token,
+              normalizedUser.ip,
+            ).then((ip) => {
+              if (ip && ip !== normalizedUser.ip) {
+                setUser((prev) => (prev ? { ...prev, ip } : prev));
+              }
+            });
+          }
 
           // Do not block the app shell — bridge can hang if PFE backend is down.
           void syncPfeBridgeToken(normalizedUser.token).then((bridge) => {
@@ -145,7 +164,28 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     };
 
     loadUser();
+    return () => {
+      detachChildIpSync();
+    };
   }, []);
+
+  useEffect(() => {
+    if (!user?.idenf || !user.token) {
+      detachChildIpSync();
+      return;
+    }
+
+    attachChildIpSync(
+      () => (user ? { idenf: user.idenf, token: user.token, ip: user.ip } : null),
+      (ip) => {
+        setUser((prev) => (prev ? { ...prev, ip } : prev));
+      },
+    );
+
+    return () => {
+      detachChildIpSync();
+    };
+  }, [user?.idenf, user?.token]);
 
   useEffect(() => {
     const persistUser = async () => {
@@ -192,6 +232,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       await AsyncStorage.setItem('user', JSON.stringify(newUser));
       setUser(newUser);
       setIsLoading(false);
+
+      void bootstrapChildDeviceServices().then((ip) => {
+        if (ip && ip !== newUser.ip) {
+          void syncChildIpWithBackend(newUser.idenf, newUser.token, newUser.ip).then((synced) => {
+            if (synced) {
+              setUser((prev) => (prev ? { ...prev, ip: synced } : prev));
+            }
+          });
+        }
+      });
 
       void syncPfeBridgeToken(token).then((bridge) => {
         setPfeToken(bridge.pfeToken);

@@ -3,6 +3,10 @@ const jwt = require("jsonwebtoken");
 const bcrypt = require("bcrypt");
 const fs = require("fs");
 const path = require("path");
+const {
+  isUsableChildLanIp,
+  normalizeChildIp,
+} = require("../utils/childIp");
 
 // Helper function to save base64 image
 const saveBase64Image = (base64String, folder = "uploads") => {
@@ -40,6 +44,16 @@ exports.createEnfant = async (req, res) => {
 
     const imageName = saveBase64Image(image);
 
+    const normalizedIp = normalizeChildIp(ip);
+    if (!isUsableChildLanIp(normalizedIp)) {
+      return res.status(400).json({
+        error: "IP enfant invalide",
+        details:
+          "Connectez le téléphone au Wi-Fi et réessayez. DeviceInfo a renvoyé une adresse non routable.",
+        receivedIp: normalizedIp || null,
+      });
+    }
+
     const newEnfant = await Enfant.create({
       nom,
       prenom,
@@ -47,7 +61,7 @@ exports.createEnfant = async (req, res) => {
       motpasse: hashedPassword,
       uniqueCode: uniquecode,
       idp,
-      ip,
+      ip: normalizedIp,
       image: imageName,
       score:0
     });
@@ -61,7 +75,7 @@ exports.createEnfant = async (req, res) => {
 // Login enfant
 exports.loginEnfant = async (req, res) => {
   try {
-    const { email, motpasse } = req.body;
+    const { email, motpasse, ip } = req.body;
 
     if (!email || !motpasse) {
       return res.status(400).json({ error: "Email et mot de passe sont obligatoires" });
@@ -81,8 +95,28 @@ exports.loginEnfant = async (req, res) => {
       return res.status(401).json({ error: "Mot de passe incorrect" });
     }
 
+    const normalizedIp = normalizeChildIp(ip);
+    if (isUsableChildLanIp(normalizedIp)) {
+      await enfant.update({ ip: normalizedIp });
+      await enfant.reload();
+      console.log("[enfant] IP refreshed on login", {
+        idenf: enfant.idenf,
+        ip: normalizedIp,
+      });
+    } else if (ip) {
+      console.warn("[enfant] Ignored invalid IP on login", {
+        idenf: enfant.idenf,
+        receivedIp: normalizedIp,
+        storedIp: enfant.ip,
+      });
+    }
+
     const token = jwt.sign(
-      { idenf: enfant.idenf, email: enfant.email },
+      {
+        idenf: enfant.idenf,
+        email: enfant.email,
+        idp: enfant.idp ?? null,
+      },
       process.env.JWT_SECRET || "secretkey",
       { expiresIn: "7d" }
     );
@@ -106,7 +140,7 @@ exports.updateEnfant = async (req, res) => {
       return res.status(404).json({ error: "Aucun enfant" });
     }
 
-    const { nom, prenom, email, motpasse, image  } = req.body;
+    const { nom, prenom, email, motpasse, image, ip } = req.body;
 
     const updateData = {};
 
@@ -137,6 +171,13 @@ exports.updateEnfant = async (req, res) => {
       const savedImageName = saveBase64Image(image);
       if (savedImageName) {
         updateData.image = savedImageName;
+      }
+    }
+
+    if (typeof ip !== "undefined") {
+      const normalizedIp = normalizeChildIp(ip);
+      if (isUsableChildLanIp(normalizedIp)) {
+        updateData.ip = normalizedIp;
       }
     }
 

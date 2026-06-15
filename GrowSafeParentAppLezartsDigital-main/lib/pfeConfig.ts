@@ -2,6 +2,7 @@ import axios from 'axios';
 import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 import * as SecureStore from 'expo-secure-store';
+import { debugLog, isExpectedPfeEmptyResponse } from './debugLog';
 
 const PFE_HOST = process.env.EXPO_PUBLIC_PFE_HOST || '10.184.65.181';
 const PFE_PORT = process.env.EXPO_PUBLIC_PFE_PORT || '3000';
@@ -45,19 +46,58 @@ const pfeAxios = axios.create({
 });
 
 pfeAxios.interceptors.request.use(async (config) => {
+  config.metadata = { ...(config.metadata ?? {}), startedAt: Date.now() };
   const token = await getPfeToken();
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+  debugLog.pfe('request', {
+    method: config.method?.toUpperCase(),
+    url: `${config.baseURL ?? ''}${config.url ?? ''}`,
+    hasToken: !!token,
+  });
   return config;
 });
 
 pfeAxios.interceptors.response.use(
-  (response) => response,
+  (response) => {
+    const startedAt = response.config.metadata?.startedAt as number | undefined;
+    debugLog.pfe('response ok', {
+      method: response.config.method?.toUpperCase(),
+      url: response.config.url,
+      status: response.status,
+      ms: startedAt ? Date.now() - startedAt : undefined,
+    });
+    return response;
+  },
   async (error) => {
+    const startedAt = error?.config?.metadata?.startedAt as number | undefined;
     if (error.response?.status === 401) {
       await clearPfeToken();
     }
+
+    const requestUrl = `${error?.config?.baseURL ?? ''}${error?.config?.url ?? ''}`;
+    const logPayload = {
+      method: error?.config?.method?.toUpperCase(),
+      url: requestUrl,
+      status: error?.response?.status,
+      ms: startedAt ? Date.now() - startedAt : undefined,
+      message: error?.message,
+      details: error?.response?.data,
+    };
+
+    if (
+      isExpectedPfeEmptyResponse(
+        error.response?.status,
+        error?.config?.url,
+        error?.response?.data,
+      )
+    ) {
+      debugLog.pfe('no data yet (expected)', logPayload);
+    } else {
+      debugLog.pfeError('request failed', logPayload);
+    }
+
     return Promise.reject(error);
   },
 );

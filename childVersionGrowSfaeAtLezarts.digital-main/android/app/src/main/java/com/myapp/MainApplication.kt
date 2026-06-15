@@ -28,6 +28,7 @@ class MainApplication : Application(), ReactApplication {
 
   override fun onCreate() {
     super.onCreate()
+    com.myapp.device.ChildDeviceServices.ensureRunning(this)
     loadReactNative(this)
   }
 }

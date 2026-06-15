@@ -2,12 +2,14 @@ import { createContext, useContext, useEffect, useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { exchangeBridgeToken } from '@/lib/bridgeClient';
 import { clearChildIdMap } from '@/lib/childMapping';
+import { debugLog, summarizeJwt } from '@/lib/debugLog';
 import {
   clearPfeToken,
   getPfeToken,
   savePfeToken,
 } from '@/lib/pfeConfig';
 import { getToken, deleteToken, getUserId } from '@/lib/TokenManager';
+import { isJwtExpired } from '@/lib/jwtUtils';
 import { getParentById } from '@/service/auth';
 
 export interface SessionData {
@@ -40,15 +42,36 @@ export function useSession(): SessionContextValue {
 
 async function tryBridgeExchange(growsafeToken: string): Promise<string | null> {
   if (!growsafeToken?.trim()) {
+    debugLog.authWarn('bridge skipped — no GrowSafe token');
     return null;
   }
   try {
     const result = await exchangeBridgeToken(growsafeToken.trim());
     await savePfeToken(result.pfeToken);
+    debugLog.auth('bridge ready', {
+      role: result.role,
+      pfeUserId: result.pfeUserId,
+      pfeChildId: result.pfeChildId ?? null,
+    });
     return result.pfeToken;
   } catch (error) {
-    if (__DEV__) {
-      console.warn('PFE bridge failed — AI features disabled until PFE backend is up:', error);
+    const message = error instanceof Error ? error.message : String(error);
+    if (/401|Invalid GrowSafe token/i.test(message)) {
+      await clearPfeToken();
+      debugLog.authWarn('bridge rejected GrowSafe JWT — logout and login again', {
+        growsafeJwt: summarizeJwt(growsafeToken),
+        error: message,
+      });
+    } else if (/409|different role/i.test(message)) {
+      debugLog.authWarn('bridge email/role conflict — PFE backend should use bridge-scoped email', {
+        growsafeJwt: summarizeJwt(growsafeToken),
+        error: message,
+      });
+    } else {
+      debugLog.authWarn('bridge failed — AI features disabled', {
+        growsafeJwt: summarizeJwt(growsafeToken),
+        error: message,
+      });
     }
     return null;
   }
@@ -62,6 +85,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
   const syncPfeBridge = async (growsafeToken?: string): Promise<boolean> => {
     const token = growsafeToken ?? session?.token ?? (await getToken());
+    debugLog.auth('syncPfeBridge', {
+      source: growsafeToken ? 'argument' : session?.token ? 'session' : 'secure-store',
+      hasToken: !!token,
+      growsafeJwt: summarizeJwt(token),
+    });
     if (!token) {
       setPfeToken(null);
       setPfeBridgeReady(false);
@@ -70,6 +98,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     const exchanged = await tryBridgeExchange(token);
     setPfeToken(exchanged);
     setPfeBridgeReady(!!exchanged);
+    debugLog.auth('syncPfeBridge result', { ready: !!exchanged });
     return !!exchanged;
   };
 
@@ -81,6 +110,21 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
         const storedPfe = await getPfeToken();
 
         if (token && userId) {
+          if (isJwtExpired(token)) {
+            debugLog.authWarn('session restore blocked — GrowSafe JWT expired', {
+              userId,
+              growsafeJwt: summarizeJwt(token),
+            });
+            await AsyncStorage.removeItem('session');
+            await deleteToken();
+            await clearPfeToken();
+            await clearChildIdMap();
+            setSession(null);
+            setPfeToken(null);
+            setPfeBridgeReady(false);
+            return;
+          }
+
           try {
             const userData = await getParentById(userId);
             const sessionData: SessionData = {
@@ -93,9 +137,13 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
             setSession(sessionData);
 
             if (storedPfe) {
+              debugLog.auth('restored cached PFE token', {
+                pfeJwt: summarizeJwt(storedPfe),
+              });
               setPfeToken(storedPfe);
               setPfeBridgeReady(true);
             } else {
+              debugLog.auth('no cached PFE token — running bridge exchange');
               await syncPfeBridge(token);
             }
           } catch (error) {
@@ -132,6 +180,10 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const signIn = async (data: SessionData) => {
+    debugLog.auth('signIn', {
+      userId: (data.parent as { idp?: number })?.idp,
+      growsafeJwt: summarizeJwt(data.token),
+    });
     const sessionData: SessionData = {
       parent: data.parent,
       token: data.token,
@@ -140,6 +192,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
 
     await AsyncStorage.setItem('session', JSON.stringify(sessionData));
     setSession(sessionData);
+    await clearPfeToken();
     await syncPfeBridge(sessionData.token);
   };
 
@@ -173,6 +226,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   };
 
   const signOut = async () => {
+    debugLog.auth('signOut');
     await AsyncStorage.removeItem('session');
     await deleteToken();
     await clearPfeToken();

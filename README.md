@@ -2,7 +2,7 @@
 
 **Student:** Helmi Megdiche – ESPRIT (5th year)  
 **Internship period:** 01/02/2026 – 31/07/2026  
-**Repository:** [github.com/Helmi-Megdiche/PFE](https://github.com/Helmi-Megdiche/PFE)  
+**Repository:** [github.com/Helmi-Megdiche/PFE_Integration](https://github.com/Helmi-Megdiche/PFE_Integration) (monorepo) · original SafeGuard: [PFE](https://github.com/Helmi-Megdiche/PFE)  
 **Product requirement:** Production-ready, privacy-first, industrial grade
 
 ---
@@ -15,6 +15,7 @@
   - [Adaptive Capture](#adaptive-capture)
 - [Tech Stack](#tech-stack)
 - [Repository Structure](#repository-structure)
+- [Repository map (navigation)](#repository-map-navigation)
 - [GrowSafe Integration (monorepo)](#growsafe-integration-monorepo)
 - [Prerequisites](#prerequisites)
 - [Setup & Installation](#setup--installation)
@@ -161,24 +162,43 @@ Implementation: `MobileApp/src/hooks/useScreenshotCapture.ts`, `MobileApp/src/ut
 
 ## Repository Structure
 
+> **Navigation:** Long upstream folder names are kept on purpose (no renames yet). Use **[`docs/REPO_MAP.md`](docs/REPO_MAP.md)** for aliases, active vs reference folders, and dev commands.
+
 ```text
 PFE_Integration/
 ├── backend/                       # PFE AI API (PostgreSQL, port 3000) + bridge (Phase 1)
 ├── backends/
+│   ├── README.md                  # Index — GrowSafe lives here
 │   └── growsafe/                  # GrowSafe API (MySQL, port 5008)
-├── MobileApp/                     # PFE AI child reference app (RN 0.74)
-├── childVersionGrowSfaeAtLezarts.digital-main/   # GrowSafe child app
-├── GrowSafeParentAppLezartsDigital-main/           # GrowSafe parent app (Expo)
+├── MobileApp/                     # PFE AI child reference app (RN 0.74) — read-only baseline
+├── childVersionGrowSfaeAtLezarts.digital-main/   # GrowSafe child app — **active dev**
+├── GrowSafeParentAppLezartsDigital-main/           # GrowSafe parent app (Expo) — **active dev**
 ├── packages/
+│   ├── README.md                  # Index — shared SDK scaffold
 │   └── pfe-mobile-sdk/            # Shared bridge + PFE client (scaffold)
+├── scripts/
+│   └── run-all-tests.ps1
 ├── demo_dashboard.html            # Parent web dashboard source
 ├── docs/
+│   ├── REPO_MAP.md                # Monorepo navigation (start here)
 │   ├── integration_guide-plan.md
 │   ├── bridge_api.md
 │   ├── INTEGRATION_SETUP.md
 │   └── foreground_detection_decision.md
 └── README.md
 ```
+
+### Repository map (navigation)
+
+| Alias (docs only) | Path | Role |
+|-------------------|------|------|
+| `services/pfe` | `backend/` | AI scores, missions, screen-events, bridge |
+| `services/growsafe` | `backends/growsafe/` | Auth, children, tasks, payments |
+| `apps/child` | `childVersionGrowSfaeAtLezarts.digital-main/` | Integrated child app (Sprint 6) |
+| `apps/parent` | `GrowSafeParentAppLezartsDigital-main/` | Parent app + AI dashboard |
+| `apps/ai-reference` | `MobileApp/` | Original PFE child — tests & diff reference |
+
+Physical rename to `apps/` / `backends/pfe/` is **Phase 4 (deferred)** so `C:\dev\` mirrors and builds stay intact. Details: [`docs/REPO_MAP.md`](docs/REPO_MAP.md).
 
 ---
 
@@ -226,8 +246,9 @@ This repository combines the **PFE AI layer** with the **GrowSafe Lezarts** pare
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/Helmi-Megdiche/PFE.git
-cd PFE
+git clone https://github.com/Helmi-Megdiche/PFE_Integration.git
+cd PFE_Integration
+git checkout integrate-safeguard   # integration branch (recommended)
 ```
 
 ### 2. Backend (Node.js + PostgreSQL)

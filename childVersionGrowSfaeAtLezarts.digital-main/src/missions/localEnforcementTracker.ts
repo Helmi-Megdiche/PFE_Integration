@@ -3,9 +3,15 @@
 const LOCAL_ENFORCEMENT_WINDOW_MS = 10 * 60 * 1000;
 
 const shownAtByPackage = new Map<string, number>();
+let lastLocalEnforcementPackage: string | null = null;
 
 export function markLocalEnforcementShown(attributionPackage: string): void {
   shownAtByPackage.set(attributionPackage, Date.now());
+  lastLocalEnforcementPackage = attributionPackage;
+}
+
+export function getLastLocalEnforcementPackage(): string | null {
+  return lastLocalEnforcementPackage;
 }
 
 export function wasLocalEnforcementShownRecently(attributionPackage: string): boolean {

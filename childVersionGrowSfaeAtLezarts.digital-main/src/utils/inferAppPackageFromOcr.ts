@@ -48,6 +48,9 @@ export function isFullBrowserSearchContext(text: string): boolean {
   const browserChrome =
     /google\.com/i.test(lower) ||
     /https?:\/\//i.test(lower) ||
+    // Visible address bar / URL, e.g. "pornhub.com/vi" — MIUI hides the real
+    // foreground app, so a bare domain in the OCR is the strongest browser signal.
+    /\b[a-z0-9-]+\.(?:com|net|org|io|tv|xxx|co|fr|me|xyz|info|us)\b(?:\/\S*)?/i.test(lower) ||
     /\b(mode\s*ia|tous\s*images|images|vidéos|videos|recherche|search)\b/i.test(lower);
   const adultQuery =
     /\b(porn|xxx|sex|pornhub|xnxx|porno|pussy|adult|nsfw)\b/i.test(lower);

@@ -503,7 +503,7 @@ See also `MobileApp/TESTING.md` if present in the repo.
 | **5.6** | — | Complete | **Exposure penalty + player levels** — weekly risky-event count adds up to +20 to daily addiction score; `GET /api/scores/:childId` returns `level`; Profile shows level from points |
 | **5.7** | — | Complete | **Parent dashboard enhancement** — Monitoring vs Parent tabs; child profile, latest scores/level/points, earned badges, mission history (completed+expired, last 20 with dates), claimed rewards history, toast feedback on actions |
 | **5.8** | — | Complete | **Dynamic wellbeing proxies + interests** — physical activity / bedtime / family interaction from missions & usage; age-based screen cap; `children.interests` JSONB; interest tie-breaker in mission selection; parent dashboard interests editor |
-| **6** | 13 – 31 July 2026 | Planned | Hardening, tests, final demo & report |
+| **6** | 13 – 31 July 2026 | In progress | **GrowSafe integration + overlay hardening** — monorepo bridge, child app dual API, immediate enforcement overlays on third-party apps, playable-mission selection, prefetch/seed, navigation & stuck-state recovery |
 
 ---
 
@@ -579,7 +579,30 @@ Use **Arabic OCR Debug Tool** in `demo_dashboard.html` to upload a screenshot wi
 
 ---
 
-**Current milestone:** Sprint **5.8** — dynamic wellbeing proxies (missions + usage), child interests API, interest-based mission tie-breaker; Sprint 5.7 parent dashboard tabs.
+**Current milestone:** Sprint **6** — GrowSafe monorepo integration; mission overlay shows **playable** missions (quiz / minigame / cognitive) on Chrome/Messenger with reliable **Start → MissionScreen** navigation.
+
+---
+
+## Mission overlay enforcement (Sprint 6 — GrowSafe child app)
+
+When risky content is detected while the child is on a third-party app (Chrome, Messenger, etc.), the child app presents a **blocking native overlay** (`OverlayService`) instead of waiting for the user to open SafeGuard.
+
+| Mechanism | Purpose |
+|-----------|---------|
+| **`ensureEnforcementMissionReady()`** | While SafeGuard is foregrounded (monitoring ON), pre-generates and caches a pending mission via `POST /api/missions/suggest` so the **first** risky detection can show a real game/quiz instantly (JS/network are frozen in background). |
+| **`maybePresentImmediateEnforcement()`** | Reads cached mission from AsyncStorage (no network) and shows overlay within ~100 ms of detection. |
+| **`preferPlayable` (backend)** | Risky-content template selection excludes `real_world` missions (e.g. Safety Talk) from enforcement overlays; child gets tic-tac-toe, sudoku, N-back, quizzes, etc. |
+| **`expandInterestCandidates()`** | When interest filtering yields a single template, expands to the full interest-mapped pool so missions vary (e.g. `brain` → sudoku / nback / tower / reaction). |
+| **`activeMissionEngagement`** | Tracks the mission the child is playing; prevents screen-event handlers from stacking duplicate overlays or navigations. |
+| **`pendingMissionNavigation`** | Opens `MissionScreen` when overlay **Start** is tapped; retries if navigation is deferred until AppState is active. |
+| **`missionFlowRecovery`** | Releases stuck capture session if navigation fails or monitoring is toggled OFF. |
+| **Backend crash guards** | `unhandledRejection` / `uncaughtException` handlers keep the API alive; fatal `EADDRINUSE` exits cleanly on dev hot-reload. |
+
+**Child app paths:** `childVersionGrowSfaeAtLezarts.digital-main/src/missions/` (`prefetchEnforcementMission.ts`, `maybePresentImmediateEnforcement.ts`, `activeMissionEngagement.ts`, `missionFlowRecovery.ts`, `handleScreenEventResponse.ts`) and `src/navigation/pendingMissionNavigation.ts`.
+
+**Verify on device:** toggle monitoring ON → wait for `Enforcement mission prefetched` → open risky app → overlay appears → tap **Start** → log shows `MissionScreen navigation` → game UI visible. Set `DEV_LAN_HOST` in `src/config/apiConfig.ts` to your PC Wi-Fi IP.
+
+**Known UX limits:** minigame/cognitive missions open **in SafeGuard** after **Start** (overlay is a mission card, not a full game surface). Leaving SafeGuard during an in-app mission triggers escape penalty after ~3 s. Quiz missions can be completed entirely on the overlay.
 
 ---
 
@@ -829,5 +852,5 @@ The final PFE report (PDF) will reference this repository and README.
 This project is developed for **educational purposes** as part of the ESPRIT PFE (final year project). All rights reserved by the author and the internship host organisation.
 
 **Maintainer:** [Helmi Megdiche](https://github.com/Helmi-Megdiche)  
-**Last updated:** 11 June 2026  
-**Status:** Pre-integration hardening — app-switch capture, inbox benign context, Google omnibar `nsfw` detection, resurface debounce; **304** automated tests (175 mobile + 129 backend).
+**Last updated:** 1 July 2026  
+**Status:** GrowSafe integration — mission overlay enforcement hardened (playable missions, navigation, stuck-state recovery); **304+** automated tests (175 mobile + 129 backend).

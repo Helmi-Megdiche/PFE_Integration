@@ -10,7 +10,8 @@ import { classifyImage } from '../services/imageClassifier';
 import { extractTextMixed } from '../services/mixedScriptOcr';
 import { submitScreenEvent, flushQueuedScreenEvents } from '../services/screenEventSubmission';
 import { maybePresentImmediateEnforcement } from '../missions/maybePresentImmediateEnforcement';
-import { prefetchEnforcementMission } from '../missions/prefetchEnforcementMission';
+import { ensureEnforcementMissionReady } from '../missions/prefetchEnforcementMission';
+import { releaseStuckMissionState } from '../missions/missionFlowRecovery';
 import { clearStaleNotificationMissionLaunch } from '../missions/missionNotificationLaunch';
 import { withTimeout } from '../utils/withTimeout';
 import {
@@ -81,8 +82,14 @@ const SYSTEM_UI_PACKAGE = 'com.android.systemui';
 const FOREGROUND_CACHE_MAX_AGE_MS = 30_000;
 /** After a mission ends, reuse pre-pause Chrome/browser package if UsageStats is briefly null. */
 const MISSION_FOREGROUND_GRACE_MS = 120_000;
-/** OCR + TFLite must finish within this window (Arabic Tesseract timeout is 25s). */
-const VISION_PIPELINE_TIMEOUT_MS = 25_000;
+/**
+ * OCR + TFLite must finish within this window. Kept below FRAME_PROCESSING_WATCHDOG_MS
+ * (18s) and the 20s low-risk capture interval so a slow (but not hung) frame self-releases
+ * the lock cleanly instead of being reclaimed by the next native frame. Arabic Tesseract
+ * has its own 25s cap; if it exceeds this budget the outer race resolves with the fallback
+ * and the (rare) Arabic frame is retried on the next cycle rather than stalling the loop.
+ */
+const VISION_PIPELINE_TIMEOUT_MS = 16_000;
 const FOREGROUND_LOOKUP_TIMEOUT_MS = 2_500;
 /** Force-release OCR lock if a frame handler never settles (prevents permanent capture stall). */
 const FRAME_PROCESSING_WATCHDOG_MS = 18_000;
@@ -366,8 +373,24 @@ export function useScreenshotCapture(options: UseScreenshotCaptureOptions = {}) 
       }
 
       if (isProcessingRef.current) {
-        scWarn('Frame skipped — OCR already in progress');
-        return { success: false, skippedReason: 'ocr' };
+        // The watchdog/heartbeat that force-release this lock are JS timers, and
+        // Android freezes JS timers while the app is backgrounded. A frame that
+        // hangs during OCR/vision in the background would therefore hold the lock
+        // forever and every later frame would be skipped. Use the incoming native
+        // frame as the clock (native timers are not frozen): if the in-flight
+        // frame has exceeded the watchdog budget, treat it as hung, invalidate it,
+        // and take over instead of skipping.
+        const heldMs = processingStartTimeRef.current
+          ? Date.now() - processingStartTimeRef.current
+          : Number.POSITIVE_INFINITY;
+        if (heldMs <= FRAME_PROCESSING_WATCHDOG_MS) {
+          scWarn('Frame skipped — OCR already in progress');
+          return { success: false, skippedReason: 'ocr' };
+        }
+        processingGenerationRef.current += 1;
+        isProcessingRef.current = false;
+        processingStartTimeRef.current = 0;
+        scWarn('Stale OCR lock reclaimed — previous frame hung in background', { heldMs });
       }
 
       const generation = ++processingGenerationRef.current;
@@ -1012,7 +1035,7 @@ export function useScreenshotCapture(options: UseScreenshotCaptureOptions = {}) 
       setLastError(null);
       markMonitoringStarted();
       clearStaleNotificationMissionLaunch();
-      void prefetchEnforcementMission();
+      await ensureEnforcementMissionReady();
 
       return true;
     } catch (err) {
@@ -1031,6 +1054,7 @@ export function useScreenshotCapture(options: UseScreenshotCaptureOptions = {}) 
       return;
     }
     scLog('stopMonitoring()');
+    releaseStuckMissionState(undefined, 'monitoring stopped');
     resetMissionCaptureSession();
     resetMissionPresentationGuard();
     clearAdaptiveTimers();

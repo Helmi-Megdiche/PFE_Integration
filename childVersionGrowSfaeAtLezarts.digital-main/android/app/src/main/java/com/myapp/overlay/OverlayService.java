@@ -57,17 +57,25 @@ public class OverlayService extends Service {
         return runningInstance;
     }
 
-    /** Force-remove any mission overlay (orphaned after crash, reload, or completed mission). */
-    public static void forceDismissAnyOverlay() {
+    /**
+     * Remove any mission overlay view (orphaned after crash, reload, or completed mission).
+     *
+     * <p>This only detaches the WindowManager views — it deliberately does NOT stop the service.
+     * Stopping the service here (from the JS bridge thread) races with a subsequent SHOW: the
+     * pending stopSelf()/onDestroy() would tear down the freshly-attached overlay a few
+     * milliseconds after it appears (the "overlay flashes then vanishes" bug). Service teardown
+     * is handled by the ACTION_HIDE branch in onStartCommand via stopSelf(startId), which is a
+     * no-op when a newer SHOW has already arrived.
+     */
+    public static void dismissOverlayViews() {
         if (globalWindowManager != null && globalOverlayView != null) {
             OverlayWindowHelper.detach(globalWindowManager, globalOverlayView);
             globalOverlayView = null;
+            globalWindowManager = null;
         }
         OverlayService instance = runningInstance;
         if (instance != null) {
             instance.removeOverlayNow();
-            instance.stopForeground(true);
-            instance.stopSelf();
         }
     }
 
@@ -81,13 +89,34 @@ public class OverlayService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
+        // Always satisfy the startForegroundService() contract first. On Android 12+ (and
+        // strictly on Android 14+/targetSdk 34+), a service started via
+        // startForegroundService() — or promoted to a foreground service because the app was
+        // in an FGS state — MUST call startForeground() within ~5s or the OS kills the process
+        // with ForegroundServiceDidNotStartInTimeException. The ACTION_HIDE branch previously
+        // returned before promoting to foreground, which crashed the app when a second risky
+        // detection hid/re-showed the overlay.
+        startForegroundNow();
+
         if (intent != null && ACTION_HIDE.equals(intent.getAction())) {
-            forceDismissAnyOverlay();
+            dismissOverlayViews();
             stopForeground(true);
-            stopSelf();
+            // startId-aware stop: if a SHOW intent arrived after this HIDE (newer startId),
+            // the system ignores this call and keeps the service alive so the new overlay is
+            // not destroyed. This prevents the show→hide race that made the overlay flash and
+            // instantly disappear.
+            stopSelf(startId);
             return START_NOT_STICKY;
         }
 
+        if (intent != null) {
+            showOverlayFromIntent(intent);
+        }
+        return START_STICKY;
+    }
+
+    /** Promote to foreground immediately — required within ~5s of a foreground-service start. */
+    private void startForegroundNow() {
         Notification notification = buildNotification();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             startForeground(
@@ -97,11 +126,6 @@ public class OverlayService extends Service {
         } else {
             startForeground(NOTIFICATION_ID, notification);
         }
-
-        if (intent != null) {
-            showOverlayFromIntent(intent);
-        }
-        return START_STICKY;
     }
 
     private void showOverlayFromIntent(Intent intent) {

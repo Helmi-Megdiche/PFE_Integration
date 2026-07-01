@@ -1,4 +1,4 @@
-package com.myapp.screencapture;
+ package com.myapp.screencapture;
 
 import android.app.Activity;
 import android.content.Context;
@@ -74,7 +74,7 @@ public class ScreenCaptureModule extends ReactContextBaseJavaModule
     private HandlerThread captureThread;
     private Handler captureHandler;
 
-    private int intervalMs = 60_000;
+    private int intervalMs = 20_000;
     private int screenWidth;
     private int screenHeight;
     private int screenDensity;

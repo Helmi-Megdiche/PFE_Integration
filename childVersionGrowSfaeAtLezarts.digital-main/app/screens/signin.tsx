@@ -59,7 +59,7 @@ export default function Signin({ navigation }: Props) {
         data?.prenom ?? '',
         data?.email ?? '',
         data?.image ?? '',
-        data?.motpasse ?? '',
+        motpasse.trim(),
         data?.ip ?? deviceIp ?? '',
         data?.uniqueCode ?? '',
         data?.idp ?? 0,

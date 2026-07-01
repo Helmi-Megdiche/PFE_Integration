@@ -4,13 +4,13 @@ import { getEffectiveIntervalMs } from './appCapturePolicy';
 
 export const RISK_INTERVAL_HIGH_MS = 10_000;
 export const RISK_INTERVAL_MEDIUM_MS = 30_000;
-export const RISK_INTERVAL_LOW_MS = 60_000;
+export const RISK_INTERVAL_LOW_MS = 20_000;
 
 export const RISK_HISTORY_SIZE = 3;
 
 /**
  * Rolling average of last scores → periodic interval.
- * >70 → 10s, >30 → 30s, else 60s.
+ * >70 → 10s, >30 → 30s, else 20s.
  */
 export function computeAdaptiveIntervalMs(riskScores: number[]): number {
   if (riskScores.length === 0) {

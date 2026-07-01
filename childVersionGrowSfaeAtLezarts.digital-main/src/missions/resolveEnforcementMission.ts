@@ -6,7 +6,10 @@ import {
   saveLastEnforcementMission,
   type PresentMissionParams,
 } from './lastEnforcementMission';
-import { prefetchEnforcementMission } from './prefetchEnforcementMission';
+import {
+  ensureEnforcementMissionReady,
+  prefetchEnforcementMission,
+} from './prefetchEnforcementMission';
 import {
   LOCAL_RISK_BLOCK_MISSION_ID,
   buildLocalRiskBlockMission,
@@ -59,7 +62,9 @@ export async function resolveEnforcementMissionForOverlay(): Promise<PresentMiss
   return buildLocalRiskBlockMission();
 }
 
-export async function refreshEnforcementCacheAfterMissionEnd(): Promise<void> {
+export async function refreshEnforcementCacheAfterMissionEnd(): Promise<PresentMissionParams | null> {
   await clearLastEnforcementMission();
-  await prefetchEnforcementMission();
+  // Re-arm a fresh, varied mission for the next risky detection instead of only
+  // reading existing pending missions (which are usually empty right after completion).
+  return ensureEnforcementMissionReady();
 }

@@ -14,6 +14,7 @@ import {
 } from '../utils/missionCaptureSession';
 import { hideMissionOverlay } from '../native/OverlayMission';
 import { scLog, scWarn } from '../utils/screenCaptureLogger';
+import { markMissionPresented } from '../utils/missionPresentationGuard';
 
 const RESURFACED_BLOCK_PREFIX = 'resurfaced_block_';
 const RESURFACED_BLOCK_MS = 2 * 60 * 1000;
@@ -124,6 +125,7 @@ export async function presentMissionFromCapture(
     }
     await showMissionOverlay({ ...params, metadata: overlayMetadata });
     beginMissionCaptureSession();
+    markMissionPresented(params.missionId);
     clearStaleNotificationMissionLaunch();
     scLog('Mission overlay shown', {
       missionId: params.missionId,

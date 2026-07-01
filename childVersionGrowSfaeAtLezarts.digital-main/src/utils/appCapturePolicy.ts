@@ -64,7 +64,7 @@ export function getAppCategory(packageName: string): AppCategory {
 
 /**
  * Effective periodic interval (ms) from risk base interval and app category.
- * - browser_social: min(base, 30s)
+ * - browser_social: min(base, 20s)
  * - game / system: 0 (no JS periodic capture)
  * - education: max(base, 120s)
  * - default: base
@@ -76,7 +76,7 @@ export function getEffectiveIntervalMs(
   const category = getAppCategory(appPackage);
   switch (category) {
     case 'browser_social':
-      return Math.min(baseRiskIntervalMs, 30_000);
+      return Math.min(baseRiskIntervalMs, 20_000);
     case 'game':
     case 'system':
       return 0;

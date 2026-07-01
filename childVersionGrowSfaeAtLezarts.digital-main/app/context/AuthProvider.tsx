@@ -1,5 +1,6 @@
 import React, { createContext, useState, useEffect, useContext } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { loginEnfantApi } from '../api/enfantApi';
 import { setupAuthenticatedApi } from '../../src/auth/setupApiClient';
 import { tokenStorage } from '../../src/auth/tokenStorage';
 import { getApiBaseUrl } from '../../src/config/apiConfig';
@@ -83,40 +84,111 @@ const normalizeUser = (data: any): User => {
   };
 };
 
-async function syncPfeBridgeToken(growsafeToken: string): Promise<{
+type BridgeSyncResult = {
   pfeToken: string | null;
   pfeChildId: string | null;
-}> {
+  newGrowsafeToken?: string;
+};
+
+function isInvalidGrowsafeBridgeError(error: unknown): boolean {
+  const message = error instanceof Error ? error.message : String(error);
+  return message.includes('401') && /Invalid GrowSafe token/i.test(message);
+}
+
+async function applyBridgeExchangeResult(result: Awaited<ReturnType<typeof exchangeBridgeToken>>): Promise<BridgeSyncResult> {
+  await tokenStorage.setToken(result.pfeToken);
+  if (result.pfeChildId) {
+    await tokenStorage.setChildId(String(result.pfeChildId));
+  }
+  setupAuthenticatedApi({
+    baseUrl: getApiBaseUrl(),
+    getAccessToken: () => tokenStorage.getToken(),
+  });
+  if (__DEV__) {
+    console.log('[bridge] PFE token exchanged', {
+      role: result.role,
+      pfeChildId: result.pfeChildId ?? null,
+    });
+  }
+  return {
+    pfeToken: result.pfeToken,
+    pfeChildId: result.pfeChildId ? String(result.pfeChildId) : null,
+  };
+}
+
+async function refreshGrowsafeToken(user: Pick<User, 'email' | 'motpasse' | 'ip'>): Promise<string | null> {
+  if (!user.email?.trim() || !user.motpasse?.trim()) {
+    return null;
+  }
+  try {
+    const data = await loginEnfantApi({
+      email: user.email.trim(),
+      motpasse: user.motpasse.trim(),
+      ip: user.ip?.trim() || undefined,
+    });
+    const freshToken = data?.token?.trim();
+    if (__DEV__ && freshToken) {
+      console.log('[bridge] GrowSafe session refreshed after invalid token');
+    }
+    return freshToken || null;
+  } catch (error) {
+    if (__DEV__) {
+      console.warn('[bridge] GrowSafe silent re-login failed:', error);
+    }
+    return null;
+  }
+}
+
+async function syncPfeBridgeToken(
+  growsafeToken: string,
+  userForRefresh?: Pick<User, 'email' | 'motpasse' | 'ip'>,
+): Promise<BridgeSyncResult> {
   if (!growsafeToken?.trim()) {
     return { pfeToken: null, pfeChildId: null };
   }
 
   try {
     const result = await exchangeBridgeToken(growsafeToken.trim());
-    await tokenStorage.setToken(result.pfeToken);
-    if (result.pfeChildId) {
-      await tokenStorage.setChildId(String(result.pfeChildId));
-    }
-    setupAuthenticatedApi({
-      baseUrl: getApiBaseUrl(),
-      getAccessToken: () => tokenStorage.getToken(),
-    });
-    if (__DEV__) {
-      console.log('[bridge] PFE token exchanged', {
-        role: result.role,
-        pfeChildId: result.pfeChildId ?? null,
-      });
-    }
-    return {
-      pfeToken: result.pfeToken,
-      pfeChildId: result.pfeChildId ? String(result.pfeChildId) : null,
-    };
+    return applyBridgeExchangeResult(result);
   } catch (error) {
-    if (__DEV__) {
+    if (isInvalidGrowsafeBridgeError(error) && userForRefresh) {
+      await tokenStorage.clearToken();
+      const freshToken = await refreshGrowsafeToken(userForRefresh);
+      if (freshToken) {
+        try {
+          const result = await exchangeBridgeToken(freshToken);
+          return { ...(await applyBridgeExchangeResult(result)), newGrowsafeToken: freshToken };
+        } catch (retryError) {
+          if (__DEV__) {
+            console.warn('[bridge] exchange failed after GrowSafe refresh:', retryError);
+          }
+        }
+      }
+    } else if (__DEV__) {
       console.warn('[bridge] exchange failed (SafeGuard AI disabled until PFE backend is up):', error);
     }
     return { pfeToken: null, pfeChildId: null };
   }
+}
+
+async function applyBridgeSync(
+  bridge: BridgeSyncResult,
+  setPfeToken: (token: string | null) => void,
+  setPfeChildId: (id: string | null) => void,
+  setUser?: React.Dispatch<React.SetStateAction<User | null>>,
+): Promise<void> {
+  if (bridge.newGrowsafeToken && setUser) {
+    setUser((prev) => {
+      if (!prev) {
+        return prev;
+      }
+      const updated = { ...prev, token: bridge.newGrowsafeToken! };
+      void AsyncStorage.setItem('user', JSON.stringify(updated));
+      return updated;
+    });
+  }
+  setPfeToken(bridge.pfeToken);
+  setPfeChildId(bridge.pfeChildId);
 }
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
@@ -151,10 +223,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           }
 
           // Do not block the app shell — bridge can hang if PFE backend is down.
-          void syncPfeBridgeToken(normalizedUser.token).then((bridge) => {
-            setPfeToken(bridge.pfeToken);
-            setPfeChildId(bridge.pfeChildId);
-          });
+          void syncPfeBridgeToken(normalizedUser.token, normalizedUser).then((bridge) =>
+            applyBridgeSync(bridge, setPfeToken, setPfeChildId, setUser),
+          );
         }
       } catch (error) {
         console.log('Erreur loadUser:', error);
@@ -243,10 +314,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
       });
 
-      void syncPfeBridgeToken(token).then((bridge) => {
-        setPfeToken(bridge.pfeToken);
-        setPfeChildId(bridge.pfeChildId);
-      });
+      void syncPfeBridgeToken(token, newUser).then((bridge) =>
+        applyBridgeSync(bridge, setPfeToken, setPfeChildId, setUser),
+      );
     } catch (error) {
       console.log('Erreur login:', error);
       setIsLoading(false);

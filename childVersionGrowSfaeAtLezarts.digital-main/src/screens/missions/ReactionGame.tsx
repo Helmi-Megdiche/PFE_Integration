@@ -108,17 +108,17 @@ export function ReactionGame({ age, onComplete }: GameProps): React.JSX.Element 
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center' },
-  title: { color: '#fff', fontSize: 22, fontWeight: '700' },
-  sub: { color: '#94a3b8', marginTop: 6 },
+  title: { color: '#fff', fontSize: 22, fontWeight: '800' },
+  sub: { color: '#94A3B8', marginTop: 6 },
   stage: {
     marginTop: 24,
     width: 280,
     height: 280,
-    borderRadius: 16,
+    borderRadius: 24,
     alignItems: 'center',
     justifyContent: 'center',
   },
   stageText: { color: '#fff', fontSize: 24, fontWeight: '800' },
-  ms: { color: '#e2e8f0', marginTop: 8, fontSize: 16 },
-  avg: { color: '#cbd5e1', marginTop: 18 },
+  ms: { color: '#E2E8F0', marginTop: 8, fontSize: 16 },
+  avg: { color: '#CBD5E1', marginTop: 18 },
 });

@@ -3,9 +3,10 @@
 **Project:** AI Parental Control Platform (SafeGuard)  
 **Author:** Helmi Megdiche — ESPRIT (5th year PFE)  
 **Internship period:** 01/02/2026 – 31/07/2026  
-**Repository:** [github.com/Helmi-Megdiche/PFE](https://github.com/Helmi-Megdiche/PFE)  
-**Release reference:** tag `v1.0-final` — commit `59da85b` (5 June 2026)  
-**Document version:** 1.0 (pre-final)
+**Repository:** [github.com/Helmi-Megdiche/PFE_Integration](https://github.com/Helmi-Megdiche/PFE_Integration) (monorepo; original SafeGuard: [PFE](https://github.com/Helmi-Megdiche/PFE))  
+**Release reference:** tag `v1.0-final` — commit `59da85b` (5 June 2026); branch `integrate-safeguard` (Sprint 6, July 2026)  
+**Document version:** 1.1 (GrowSafe integration — mission overlay enforcement)  
+**Last updated:** 1 July 2026
 
 ---
 
@@ -444,6 +445,8 @@ Mission generation is triggered from:
 
 **Interest tie-breaker:** `INTEREST_TAG_MAP` maps parent-selected tags (`sports`, `art`, `reading`, `family`, `brain`) to template keys; `pickCandidate` prefers interest-matching templates **only when multiple candidates remain after freshness filtering**. Priority order addiction &gt; wellbeing &gt; risk category is unchanged.
 
+**Playable enforcement (Sprint 6):** For `risky_content` triggers used in overlay enforcement, `pickCandidate(..., preferPlayable: true)` excludes `real_world` templates (e.g. Safety Talk) so the child receives **interactive** missions — quizzes, minigames, cognitive tasks. `expandInterestCandidates()` widens a single-interest match to the full interest-mapped pool (e.g. `brain` → sudoku, nback, tower, reaction) to avoid repetitive mission types.
+
 **Why this approach**
 
 - Separating triggers (content vs. behaviour vs. daily scores) matches the dual cahier requirements: dangerous content reactivity and longer-term addiction/wellbeing intervention.
@@ -473,7 +476,7 @@ Mission generation is triggered from:
 | **Parent bonus** | `POST /api/bonus/child/:childId` |
 | **Smart difficulty** | `gameStats.ts` in AsyncStorage adjusts N-back level, tic-tac-toe AI, sudoku clues |
 
-**Mission types** with real interactive UI in `MobileApp/src/screens/missions/`:
+**Mission types** with real interactive UI in `childVersionGrowSfaeAtLezarts.digital-main/src/screens/missions/` (GrowSafe child app; same modules in `MobileApp/`):
 
 - **Quiz** — `QuizScreen.tsx` + `quizBank.ts` / DB-seeded questions
 - **Mini-games** — Tic-Tac-Toe (minimax hard), Sudoku 4×4, Tower of Hanoi
@@ -481,6 +484,8 @@ Mission generation is triggered from:
 - **Real-world** — honour-system confirmation → `pending_approval` → parent approve/reject
 
 **Overlay presentation:** `OverlayMissionModule` (Java) draws above third-party apps when `SYSTEM_ALERT_WINDOW` is granted; otherwise notification + in-app `MissionScreen` fallback.
+
+**Immediate enforcement (Sprint 6 — GrowSafe child app):** When monitoring is active and risky content is detected on a foreground third-party app, the child app shows a blocking overlay without requiring the user to open SafeGuard. `ensureEnforcementMissionReady()` seeds a pending mission via `/missions/suggest` while SafeGuard is foregrounded; `maybePresentImmediateEnforcement()` reads the cached mission from AsyncStorage (no network in background). **Start** on the overlay navigates to `MissionScreen` via `pendingMissionNavigation.ts`; `activeMissionEngagement.ts` and `missionFlowRecovery.ts` prevent duplicate overlays and recover stuck capture sessions. Minigame/cognitive missions transition to in-app UI after **Start**; quiz missions can complete on the overlay.
 
 **Why this approach**
 
@@ -494,6 +499,8 @@ Mission generation is triggered from:
 - `gameStats` does not sync across devices or reinstalls.
 - Escape penalty applies to home/app switch abandonment; **force-close does not** trigger penalty; no server-side auto-fail timeout for abandoned overlays.
 - Quiz bank is curated/static + DB seeds — not a parent-facing CMS.
+- **Overlay vs in-app:** minigame/cognitive missions require opening SafeGuard after **Start**; leaving the app during an in-app mission triggers escape penalty after a short grace period.
+- **Background JS freeze:** enforcement depends on prefetching a mission while SafeGuard is foregrounded; if monitoring starts cold with no prefetch, first overlay may fall back to a local Screen Break card until cache is warm.
 
 ---
 
@@ -712,7 +719,7 @@ The SafeGuard platform, as released at **`v1.0-final` (commit `59da85b`)**, impl
 ### 6.1 Key achievements
 
 1. **On-device AI pipeline** — Multilingual OCR, TFLite NSFW, ML Kit labels, and keyword classification run entirely on the child's Android device; production API traffic carries metadata only.
-2. **Adaptive capture** — Risk-based and app-aware intervals balance battery life against responsiveness, with v1.0-final fixes for MIUI attribution, capture stall recovery, and mission overlay timing.
+2. **Adaptive capture** — Risk-based and app-aware intervals balance battery life against responsiveness, with v1.0-final fixes for MIUI attribution, capture stall recovery, and mission overlay timing; Sprint 6 adds prefetch, playable enforcement selection, and navigation recovery on the GrowSafe child app.
 3. **Combined risk scoring** — OCR (30%) + vision (70%) per frame, plus daily addiction/wellbeing scores with exposure penalty and dynamic proxies.
 4. **End-to-end gamification** — Mission generation, overlay enforcement, cognitive games, parent approval, points, badges, levels, and redeemable rewards form a closed behavioural loop.
 5. **Parent visibility** — Web dashboard for monitoring, approvals, interests (guided picker), and rewards.
@@ -728,7 +735,7 @@ The SafeGuard platform, as released at **`v1.0-final` (commit `59da85b`)**, impl
 | Real-world missions | **Implemented** — honour system + parent approval |
 | Gamification | **Implemented** — points, badges, rewards, levels |
 | Parent dashboard | **Partially implemented** — web demo, not native parent app |
-| Integration with existing apps | **Not implemented** — standalone child app + web dashboard |
+| Integration with existing apps | **Partially implemented** — `PFE_Integration` monorepo bridges GrowSafe child/parent apps with SafeGuard backend; overlay enforcement on third-party apps verified on device (Chrome, Messenger) |
 
 ### 6.3 Final assessment
 

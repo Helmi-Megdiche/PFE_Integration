@@ -22,6 +22,12 @@ export function resetMissionPresentationGuard(): void {
   lastPresentedAt = 0;
 }
 
+/** Record that a mission UI was shown (overlay or in-app) for debounce / re-surface logic. */
+export function markMissionPresented(missionId: string): void {
+  lastPresentedMissionId = missionId;
+  lastPresentedAt = Date.now();
+}
+
 export interface MissionPresentOptions {
   reSurfaced?: boolean;
 }

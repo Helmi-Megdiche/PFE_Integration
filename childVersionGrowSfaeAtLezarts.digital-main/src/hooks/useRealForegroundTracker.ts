@@ -80,6 +80,13 @@ export function useRealForegroundTracker(enabled: boolean): void {
     const payload = [...batchRef.current];
     batchRef.current = [];
 
+    // Guard against a race where a concurrent flush already drained the batch
+    // (e.g. monitoring-off + unmount firing together). Posting an empty array
+    // makes the backend reject with HTTP 400 "sessions must contain at least 1 items".
+    if (payload.length === 0) {
+      return;
+    }
+
     try {
       const result = await postUsageSessions(payload);
       scLog('[Usage] Sent sessions batch', {

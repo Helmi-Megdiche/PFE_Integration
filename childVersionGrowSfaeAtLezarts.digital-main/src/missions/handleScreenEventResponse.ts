@@ -3,14 +3,21 @@ import { isLauncherPackage } from '../utils/appCapturePolicy';
 import { APP_OWN_PACKAGE } from '../utils/appSwitchCapture';
 import { resolveForegroundApp } from '../native/ForegroundApp';
 import { hideMissionOverlay } from '../native/OverlayMission';
-import { showMissionNotification } from '../native/overlayPermission';
+import { navigateToMissionScreen } from '../navigation/navigationRef';
+import {
+  ensureMissionScreenVisible,
+  flushPendingMissionNavigation,
+} from '../navigation/pendingMissionNavigation';
+import { maybePresentCachedEnforcementOverlay } from './maybePresentImmediateEnforcement';
 import { presentMissionFromCapture } from './presentMissionFromCapture';
+import { getActiveMissionId, isMissionEngaged } from './activeMissionEngagement';
 import { saveLastEnforcementMission } from './lastEnforcementMission';
 import { wasLocalEnforcementShownRecently } from './localEnforcementTracker';
 import type { ScreenEventResponse } from '../services/screenEventsApi';
 import { shouldPresentMissionFromCapture } from '../utils/missionPresentationGuard';
 import {
-  forceEndMissionCaptureSession,
+  beginMissionCaptureSession,
+  isMissionCapturePaused,
 } from '../utils/missionCaptureSession';
 import { scLog } from '../utils/screenCaptureLogger';
 
@@ -28,14 +35,36 @@ function shouldSkipMissionPresentation(
   return isLauncherPackage(payloadAppPackage) && isLauncherPackage(attributionPackage);
 }
 
-/** POST often completes only after the child opens SafeGuard; skip overlay if local block already ran on the risky app. */
-async function shouldDeferMissionOverlayToNotification(
-  attributionPackage: string,
-): Promise<boolean> {
+async function isChildInSafeguardApp(): Promise<boolean> {
   if (AppState.currentState !== 'active') {
     return false;
   }
-  if (!wasLocalEnforcementShownRecently(attributionPackage)) {
+  try {
+    const fg = await resolveForegroundApp();
+    return fg.packageName === APP_OWN_PACKAGE;
+  } catch {
+    return true;
+  }
+}
+
+function shouldSkipDueToActiveMission(missionId: string): boolean {
+  if (!isMissionEngaged()) {
+    return false;
+  }
+  if (isMissionEngaged(missionId)) {
+    return true;
+  }
+  // Another mission is already in progress — do not stack a different one on top.
+  return true;
+}
+
+/**
+ * The POST that generates a mission usually completes only after the child leaves
+ * the risky app and reopens SafeGuard (JS is frozen in the background). When the
+ * risky app is still foreground, show the mission as an overlay instead.
+ */
+async function shouldOpenMissionInAppNow(attributionPackage: string): Promise<boolean> {
+  if (AppState.currentState !== 'active') {
     return false;
   }
   if (isLauncherPackage(attributionPackage) || attributionPackage === APP_OWN_PACKAGE) {
@@ -43,9 +72,19 @@ async function shouldDeferMissionOverlayToNotification(
   }
   try {
     const fg = await resolveForegroundApp();
-    return (
-      fg.packageName === APP_OWN_PACKAGE || isLauncherPackage(fg.packageName)
-    );
+    // Risky app still on screen — overlay path handles presentation.
+    if (fg.packageName === attributionPackage) {
+      return false;
+    }
+  } catch {
+    return false;
+  }
+  if (!wasLocalEnforcementShownRecently(attributionPackage)) {
+    return false;
+  }
+  try {
+    const fg = await resolveForegroundApp();
+    return fg.packageName === APP_OWN_PACKAGE || isLauncherPackage(fg.packageName);
   } catch {
     return true;
   }
@@ -69,6 +108,14 @@ export function handleScreenEventResponse(
     };
     void saveLastEnforcementMission(missionParams);
 
+    if (shouldSkipDueToActiveMission(nm.id)) {
+      scLog('Mission presentation skipped — mission already in progress', {
+        missionId: nm.id,
+        activeMissionId: getActiveMissionId(),
+      });
+      return;
+    }
+
     if (shouldSkipMissionPresentation(payloadAppPackage, attributionPackage)) {
       scLog('Mission presentation skipped — home/launcher foreground', {
         missionId: nm.id,
@@ -79,13 +126,46 @@ export function handleScreenEventResponse(
 
     if (shouldPresentMissionFromCapture(nm.id, { reSurfaced: nm.reSurfaced })) {
       void (async () => {
-        if (await shouldDeferMissionOverlayToNotification(attributionPackage)) {
-          scLog('Mission overlay deferred — local block already shown on risky app', {
+        if (shouldSkipDueToActiveMission(nm.id)) {
+          scLog('Mission presentation skipped — mission already in progress (async)', {
+            missionId: nm.id,
+          });
+          return;
+        }
+
+        if (nm.reSurfaced && (await isChildInSafeguardApp())) {
+          scLog('Mission presentation skipped — re-surfaced while child in SafeGuard', {
+            missionId: nm.id,
+          });
+          return;
+        }
+
+        if (await shouldOpenMissionInAppNow(attributionPackage)) {
+          scLog('Mission opened in-app — child back in SafeGuard', {
             missionId: nm.id,
             title: nm.title,
             attributionPackage,
           });
-          await showMissionNotification(missionParams);
+          await hideMissionOverlay();
+          beginMissionCaptureSession();
+          navigateToMissionScreen(missionParams);
+          flushPendingMissionNavigation();
+          ensureMissionScreenVisible(missionParams);
+          return;
+        }
+
+        const shownAsOverlay = await maybePresentCachedEnforcementOverlay(
+          attributionPackage,
+          { skipDebounce: true, cached: missionParams },
+        );
+        if (shownAsOverlay) {
+          return;
+        }
+
+        if (isMissionCapturePaused()) {
+          scLog('Mission presentation skipped — capture session active', {
+            missionId: nm.id,
+          });
           return;
         }
 
@@ -96,7 +176,6 @@ export function handleScreenEventResponse(
           appPackage: payloadAppPackage,
         });
         await hideMissionOverlay();
-        forceEndMissionCaptureSession();
         await presentMissionFromCapture(missionParams, { reSurfaced: nm.reSurfaced });
       })();
     } else {

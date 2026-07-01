@@ -132,7 +132,7 @@ export default function Singup({ navigation }: Props) {
         loggedUser.prenom,
         loggedUser.email || '',
         loggedUser.image || '',
-        loggedUser.motpasse || '',
+        trimmedMotpasse,
         loggedUser.ip || 'unknown',
         loggedUser.uniqueCode || '',
         loggedUser.idp || 0,

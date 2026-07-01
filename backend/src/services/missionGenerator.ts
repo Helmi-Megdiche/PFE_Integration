@@ -267,18 +267,68 @@ function candidateMatchesInterests(
   return false;
 }
 
+/** Playable missions are completed on the spot (games/quizzes), unlike real_world tasks. */
+function isPlayableTemplate(key: string): boolean {
+  const t = MISSION_TEMPLATES[key];
+  return !!t && (t.type === 'minigame' || t.type === 'quiz' || t.type === 'cognitive');
+}
+
+/** Keep only playable candidates (games/quizzes), preserving custom missions. */
+function keepPlayable(candidates: PickedCandidate[]): PickedCandidate[] {
+  const playable = candidates.filter((c) => c.custom || isPlayableTemplate(c.key));
+  return playable.length > 0 ? playable : candidates;
+}
+
+/**
+ * Build the full set of interest-mapped candidates so a single-interest child still
+ * gets variety. Without this, a category pool that contains exactly one template for
+ * the child's interest (e.g. `brain` maps only to `nback` inside the adult pool) would
+ * make selection deterministic and the child would always receive the same mission.
+ * When `preferPlayable` is set, real_world interest templates (e.g. `family` →
+ * `family_interaction`) are excluded so enforcement overlays stay playable.
+ */
+function expandInterestCandidates(
+  matched: PickedCandidate[],
+  interests: string[],
+  recent: string[],
+  preferPlayable: boolean,
+): PickedCandidate[] {
+  const keys = new Set(matched.map((c) => c.key));
+  for (const interest of interests) {
+    for (const key of INTEREST_TAG_MAP[interest] ?? []) {
+      if (MISSION_TEMPLATES[key] && (!preferPlayable || isPlayableTemplate(key))) {
+        keys.add(key);
+      }
+    }
+  }
+  const all: PickedCandidate[] = [...keys].map((key) => ({ key }));
+  const fresh = all.filter((c) => !recent.includes(c.key));
+  return fresh.length > 0 ? fresh : all;
+}
+
 function pickCandidate(
   keys: string[],
   recent: string[],
   customMissions?: CustomMissionCandidate[],
   interests?: string[],
+  preferPlayable = false,
 ): PickedCandidate {
-  const pool = extendWithCustomMissions(keys, customMissions);
+  let pool = extendWithCustomMissions(keys, customMissions);
+  // For risky-content enforcement, bias toward playable missions the child can finish
+  // immediately (games/quizzes) instead of real_world "talk to a parent" style tasks.
+  if (preferPlayable) {
+    pool = keepPlayable(pool);
+  }
   const fresh = pool.filter((p) => !recent.includes(p.key));
   const working = fresh.length > 0 ? fresh : pool;
 
   if (interests?.length) {
-    const matched = working.filter((c) => candidateMatchesInterests(c, interests));
+    let matched = working.filter((c) => candidateMatchesInterests(c, interests));
+    // A single interest match makes selection deterministic (same mission every time).
+    // Widen to the child's full interest-mapped template set to restore variety.
+    if (matched.length === 1) {
+      matched = expandInterestCandidates(matched, interests, recent, preferPlayable);
+    }
     if (matched.length > 0) {
       return pickRandom(matched);
     }
@@ -399,7 +449,7 @@ export function pickMissionTemplate(input: PickMissionInput): {
     const normalized = normalizeRiskCategory(input.category);
     const templateKeys =
       RISK_CATEGORY_TEMPLATES[normalized] ?? RISK_CATEGORY_TEMPLATES.default;
-    picked = pickCandidate(templateKeys, recent, custom, interests);
+    picked = pickCandidate(templateKeys, recent, custom, interests, true);
   } else {
     picked = pickCandidate(
       ['physical_activity', 'family_interaction', 'tictactoe', 'sudoku'],

@@ -20,8 +20,13 @@ import {
 import { promptOverlayPermissionIfNeeded } from '../native/overlayPermission';
 import { dismissOrphanedOverlayOnStartup } from '../missions/dismissOrphanedOverlay';
 import { refreshEnforcementCacheAfterMissionEnd } from '../missions/resolveEnforcementMission';
-import { prefetchEnforcementMission } from '../missions/prefetchEnforcementMission';
-import { navigateToMissionScreen } from '../navigation/navigationRef';
+import { ensureEnforcementMissionReady } from '../missions/prefetchEnforcementMission';
+import { maybePresentCachedEnforcementOverlay } from '../missions/maybePresentImmediateEnforcement';
+import { getLastLocalEnforcementPackage } from '../missions/localEnforcementTracker';
+import { clearMissionEngaged } from '../missions/activeMissionEngagement';
+import { navigateToMissionScreen, flushPendingMissionNavigation } from '../navigation/navigationRef';
+import { ensureMissionScreenVisible, isMissionScreenActive } from '../navigation/pendingMissionNavigation';
+import { releaseStuckMissionState } from '../missions/missionFlowRecovery';
 import {
   beginMissionCaptureSession,
   forceEndMissionCaptureSession,
@@ -56,6 +61,7 @@ async function dismissEnforcementOverlay(
   missionId: string,
   message: string,
 ): Promise<void> {
+  clearMissionEngaged(missionId);
   await blockResurfacedMission(missionId);
   clearStaleNotificationMissionLaunch();
   await hideMissionOverlay();
@@ -113,20 +119,43 @@ async function handleOverlayAction(event: OverlayMissionActionEvent): Promise<vo
     } else {
       showBriefMessage('Stay on safe content — screen break acknowledged.');
     }
+    // Upgrade to a real playable mission overlay if the child is still on the risky app.
+    void (async () => {
+      const attributionPackage = getLastLocalEnforcementPackage();
+      const ready = await refreshEnforcementCacheAfterMissionEnd();
+      if (attributionPackage) {
+        await maybePresentCachedEnforcementOverlay(attributionPackage, {
+          skipDebounce: true,
+          cached: ready,
+        });
+      }
+    })();
     return;
   }
 
   if (event.action === 'start') {
     clearStaleNotificationMissionLaunch();
     await hideMissionOverlay();
-    navigateToMissionScreen({
+    const missionParams = {
       missionId: event.missionId,
       title: String(metadata.overlayTitle ?? 'Mission'),
       description: String(metadata.overlayDescription ?? ''),
       points: Number(metadata.overlayPoints ?? 0),
       missionType: event.missionType,
       metadata,
-    });
+    };
+    navigateToMissionScreen(missionParams);
+    flushPendingMissionNavigation();
+    ensureMissionScreenVisible(missionParams);
+    // If navigation never opens MissionScreen, release capture so monitoring is not stuck.
+    setTimeout(() => {
+      if (!isMissionScreenActive(event.missionId)) {
+        releaseStuckMissionState(
+          event.missionId,
+          'overlay Start did not open MissionScreen',
+        );
+      }
+    }, 2_500);
     return;
   }
 
@@ -157,12 +186,14 @@ async function handleOverlayAction(event: OverlayMissionActionEvent): Promise<vo
           event.action,
         );
         if (event.action === 'complete') {
+          clearMissionEngaged(event.missionId);
           await refreshEnforcementCacheAfterMissionEnd();
         }
         showBriefMessage(result.message);
       } catch (err) {
         if (event.action === 'complete' && isMissionAlreadyFinishedError(err)) {
           scLog('Mission already finished — overlay already dismissed');
+          clearMissionEngaged(event.missionId);
           await refreshEnforcementCacheAfterMissionEnd();
           showBriefMessage('Stay on safe content — mission already completed.');
           return;
@@ -238,7 +269,7 @@ export function useMissionOverlayListener(): void {
     };
 
     void dismissOrphanedOverlayOnStartup().then(() => {
-      void prefetchEnforcementMission();
+      void ensureEnforcementMissionReady();
       openPending();
     });
 
@@ -268,6 +299,7 @@ export function useMissionOverlayListener(): void {
         maybePromptOverlay();
         void flushPendingOverlayEvents();
         openPending();
+        void ensureEnforcementMissionReady();
       }
     });
 

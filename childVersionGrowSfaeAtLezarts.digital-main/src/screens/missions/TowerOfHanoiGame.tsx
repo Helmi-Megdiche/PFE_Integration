@@ -84,18 +84,18 @@ export function TowerOfHanoiGame({ metadata, onComplete }: GameProps): React.JSX
   );
 }
 
-const DISK_COLORS = ['#60a5fa', '#f59e0b', '#34d399', '#f472b6'];
+const DISK_COLORS = ['#EF7E56', '#F59E0B', '#34D399', '#F472B6'];
 
 const styles = StyleSheet.create({
   wrap: { alignItems: 'center' },
-  title: { color: '#fff', fontSize: 22, fontWeight: '700' },
-  sub: { color: '#94a3b8', marginTop: 6, textAlign: 'center', paddingHorizontal: 16 },
-  moves: { color: '#fbbf24', marginTop: 12, fontWeight: '600' },
+  title: { color: '#fff', fontSize: 22, fontWeight: '800' },
+  sub: { color: '#94A3B8', marginTop: 6, textAlign: 'center', paddingHorizontal: 16 },
+  moves: { color: '#FBBF24', marginTop: 12, fontWeight: '700' },
   board: { flexDirection: 'row', marginTop: 24, height: 220, alignItems: 'flex-end' },
   pegCol: { flex: 1, alignItems: 'center', justifyContent: 'flex-end' },
   diskStack: { alignItems: 'center', justifyContent: 'flex-end', flex: 1 },
-  disk: { height: 22, borderRadius: 6, marginVertical: 2 },
+  disk: { height: 22, borderRadius: 8, marginVertical: 2 },
   peg: { width: 8, height: 12, backgroundColor: '#475569', borderRadius: 2 },
-  pegSelected: { backgroundColor: '#60a5fa' },
-  pegLabel: { color: '#94a3b8', marginTop: 6, fontSize: 12 },
+  pegSelected: { backgroundColor: '#EF7E56' },
+  pegLabel: { color: '#94A3B8', marginTop: 6, fontSize: 12 },
 });
